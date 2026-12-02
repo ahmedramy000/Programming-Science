@@ -60,7 +60,11 @@
     width:100%; background:#050a07; border:1px solid var(--green-dim); border-radius:3px;
     padding:10px 10px; color:var(--green); font-family:inherit; font-size:13px; outline:none;
   }
-  .field input:focus{border-color:var(--green); box-shadow:0 0 8px -1px rgba(0,255,140,.5);}
+  .field input:focus, .field select:focus{border-color:var(--green); box-shadow:0 0 8px -1px rgba(0,255,140,.5);}
+  .field select{
+    width:100%; background:#050a07; border:1px solid var(--green-dim); border-radius:3px;
+    padding:10px 10px; color:var(--green); font-family:inherit; font-size:13px; outline:none;
+  }
 
   .go{
     width:100%; margin-top:6px; padding:11px; background:var(--green); color:#021a10;
@@ -113,6 +117,26 @@
       <label>age</label>
       <input type="number" id="age" min="5" max="18" placeholder="12">
     </div>
+    <div class="field" id="gradeField" style="display:none;">
+      <label>grade_year</label>
+      <select id="gradeYear">
+        <option value="">اختر الصف</option>
+        <option value="الأول الإعدادي">الأول الإعدادي</option>
+        <option value="الثاني الإعدادي">الثاني الإعدادي</option>
+        <option value="الثالث الإعدادي">الثالث الإعدادي</option>
+        <option value="الأول الثانوي">الأول الثانوي</option>
+        <option value="الثاني الثانوي">الثاني الثانوي</option>
+        <option value="الثالث الثانوي">الثالث الثانوي</option>
+      </select>
+    </div>
+    <div class="field" id="schoolField" style="display:none;">
+      <label>school_name</label>
+      <input type="text" id="schoolName" placeholder="اسم المدرسة">
+    </div>
+    <div class="field" id="classField" style="display:none;">
+      <label>class</label>
+      <input type="text" id="className" placeholder="مثال: 1/3">
+    </div>
     <div class="field">
       <label>password</label>
       <input type="password" id="pass" autocomplete="current-password" placeholder="••••••••" required>
@@ -135,7 +159,6 @@
 const bootLines = [
   "booting elom-elbarmaga-os v2.0 ...",
   "mounting /courses /cyber /book ...",
-  "checking credentials module ... offline (soon)",
   "ready.",
 ];
 const bootEl = document.getElementById('boot');
@@ -195,13 +218,24 @@ onAuthChange((user) => {
 
 let signupMode = false;
 const nameField    = document.getElementById('nameField');
+const gradeField   = document.getElementById('gradeField');
+const schoolField  = document.getElementById('schoolField');
+const classField   = document.getElementById('classField');
 const toggleMode   = document.getElementById('toggleMode');
 const googleBtn    = document.getElementById('googleBtn');
+
+function setSignupFieldsVisible(visible) {
+  const d = visible ? 'block' : 'none';
+  nameField.style.display   = d;
+  gradeField.style.display  = d;
+  schoolField.style.display = d;
+  classField.style.display  = d;
+}
 
 toggleMode.addEventListener('click', (e) => {
   e.preventDefault();
   signupMode = !signupMode;
-  nameField.style.display = signupMode ? 'block' : 'none';
+  setSignupFieldsVisible(signupMode);
   toggleMode.textContent  = signupMode ? 'عندك حساب؟ سجل دخول' : 'معندكش حساب؟ اعمل واحد جديد';
 });
 
@@ -209,18 +243,33 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const email    = document.getElementById('email').value.trim();
   const password = document.getElementById('pass').value;
-  const name     = document.getElementById('name')?.value?.trim() || '';
+  const name     = document.getElementById('fullName')?.value?.trim() || '';
+  const gradeYear  = document.getElementById('gradeYear')?.value || '';
+  const schoolName = document.getElementById('schoolName')?.value?.trim() || '';
+  const className  = document.getElementById('className')?.value?.trim() || '';
   formErr.textContent = '⏳ جاري...';
   try {
-    const user = signupMode
-      ? await signup(name || email, email, password)
-      : await login(email, password);
-    localStorage.setItem('ps_user', JSON.stringify(user));
+    if (signupMode) {
+      const user = await signup(name || email, email, password, {
+        grade_year: gradeYear, school_name: schoolName, class_name: className,
+      });
+      if (user.needsEmailConfirmation) {
+        formErr.style.color = 'var(--green)';
+        formErr.textContent = '✅ اتعمل الحساب! روح افتح إيميلك واضغط على رابط التأكيد، وبعدين ارجع سجّل دخول هنا.';
+        return; // لسه مفيش session — متحولش الصفحة لحد ما يأكد إيميله
+      }
+      localStorage.setItem('ps_user', JSON.stringify(user));
+    } else {
+      const user = await login(email, password);
+      localStorage.setItem('ps_user', JSON.stringify(user));
+    }
   } catch(e) {
+    formErr.style.color = '';
     const msg = (e.message || '').toLowerCase();
     const map = [
       [/already registered|already.*exists/, 'الإيميل ده مسجّل قبل كده'],
       [/invalid login credentials/, 'الإيميل أو كلمة المرور غلط'],
+      [/email not confirmed/, 'لازم تأكد إيميلك الأول — افتح الرسالة اللي وصلتلك وادوس على الرابط'],
       [/password.*at least|password.*6/, 'كلمة المرور لازم تكون 6 حروف على الأقل'],
       [/invalid.*email|unable to validate email/, 'الإيميل مش صح'],
       [/rate limit|too many/, 'محاولات كتير — جرّب بعد شوية'],

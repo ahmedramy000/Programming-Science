@@ -46,6 +46,16 @@
   .hub-setup .t{font-size:12.5px; font-weight:bold;}
   .hub-setup .s{font-size:10.5px; color:var(--muted); line-height:1.5;}
   .hub-setup .arrow{margin-inline-start:auto; color:var(--muted); font-size:15px;}
+
+  /* تابلت وكمبيوتر: استغلال العرض بدل عمود ضيق في النص وفراغ على الجنبين */
+  @media (min-width:1000px){
+    .hub-wrap{max-width:1180px; padding:40px 32px 90px;}
+    .hub-setups{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px; margin-bottom:22px;}
+    .hub-setups .hub-setup{margin-bottom:0;}
+    .hub-feature{padding:32px 36px;}
+    .hub-feature p{max-width:460px;}
+    .hub-row{grid-template-columns:repeat(4,1fr);}
+  }
 </style>
 </head>
 <body>
@@ -65,32 +75,34 @@
     </div>
   </div>
 
-  <a class="hub-setup" href="start/index.html" id="hubStartLink" style="display:none; border-style:solid; border-color:var(--accent2);">
-    <span class="ic" style="font-size:22px; min-width:22px;">🚀</span>
-    <div>
-      <div class="t">أول مرة هنا؟ ابدأ من هنا</div>
-      <div class="s">اختبار تحديد مستوى سريع (اختياري) يديك عملات بونص لجهازك</div>
-    </div>
-    <span class="arrow">←</span>
-  </a>
+  <div class="hub-setups">
+    <a class="hub-setup" href="start/index.html" id="hubStartLink" style="display:none; border-style:solid; border-color:var(--accent2);">
+      <span class="ic" style="font-size:22px; min-width:22px;">🚀</span>
+      <div>
+        <div class="t">أول مرة هنا؟ ابدأ من هنا</div>
+        <div class="s">اختبار تحديد مستوى سريع (اختياري) يديك عملات بونص لجهازك</div>
+      </div>
+      <span class="arrow">←</span>
+    </a>
 
-  <a class="hub-setup" href="setup/index.html">
-    <svg class="icon-svg ic"><use href="#ic-gear"/></svg>
-    <div>
-      <div class="t">⚙️ جهّز جهازك</div>
-      <div class="s">تحميل التطبيق + اختيار بيئة الأمن السيبراني</div>
-    </div>
-    <span class="arrow">←</span>
-  </a>
+    <a class="hub-setup" href="setup/index.html">
+      <svg class="icon-svg ic"><use href="#ic-gear"/></svg>
+      <div>
+        <div class="t">⚙️ جهّز جهازك</div>
+        <div class="s">تحميل التطبيق + اختيار بيئة الأمن السيبراني</div>
+      </div>
+      <span class="arrow">←</span>
+    </a>
 
-  <a class="hub-setup" href="rig/index.html" id="hubRigLink">
-    <span class="ic" style="font-size:22px; min-width:22px;">🖥️</span>
-    <div>
-      <div class="t">جهازي — متجر القطع</div>
-      <div class="s" id="hubRigSub">رقّي جهازك الافتراضي بعملاتك وافتح أدوات أكتر</div>
-    </div>
-    <span class="arrow">←</span>
-  </a>
+    <a class="hub-setup" href="rig/index.html" id="hubRigLink">
+      <span class="ic" style="font-size:22px; min-width:22px;">🖥️</span>
+      <div>
+        <div class="t">جهازي — متجر القطع</div>
+        <div class="s" id="hubRigSub">رقّي جهازك الافتراضي بعملاتك وافتح أدوات أكتر</div>
+      </div>
+      <span class="arrow">←</span>
+    </a>
+  </div>
 
   <a class="hub-feature" href="courses/index.html">
     <svg class="icon-svg ic"><use href="#ic-stack"/></svg>
@@ -110,9 +122,6 @@
       <h3>المحرر الحر</h3>
       <p>IDE لـ12 لغة برمجة</p>
     </a>
-  </div>
-
-  <div class="hub-row">
     <a class="hub-card" href="cyber/index.html">
       <svg class="icon-svg ic"><use href="#ic-shield"/></svg>
       <h3>الأمن السيبراني</h3>
