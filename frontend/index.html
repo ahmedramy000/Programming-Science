@@ -121,21 +121,20 @@
       <label>grade_year</label>
       <select id="gradeYear">
         <option value="">اختر الصف</option>
-        <option value="الأول الإعدادي">الأول الإعدادي</option>
-        <option value="الثاني الإعدادي">الثاني الإعدادي</option>
         <option value="الثالث الإعدادي">الثالث الإعدادي</option>
         <option value="الأول الثانوي">الأول الثانوي</option>
-        <option value="الثاني الثانوي">الثاني الثانوي</option>
-        <option value="الثالث الثانوي">الثالث الثانوي</option>
+        <option value="الثاني بكالوريا">الثاني بكالوريا</option>
       </select>
     </div>
     <div class="field" id="schoolField" style="display:none;">
       <label>school_name</label>
-      <input type="text" id="schoolName" placeholder="اسم المدرسة">
+      <input type="text" id="schoolName" value="مدرسة الجرايدة الثانوية المشتركة" readonly style="opacity:.8;">
     </div>
     <div class="field" id="classField" style="display:none;">
       <label>class</label>
-      <input type="text" id="className" placeholder="مثال: 1/3">
+      <select id="className">
+        <option value="">اختر الفصل</option>
+      </select>
     </div>
     <div class="field">
       <label>password</label>
@@ -221,15 +220,34 @@ const nameField    = document.getElementById('nameField');
 const gradeField   = document.getElementById('gradeField');
 const schoolField  = document.getElementById('schoolField');
 const classField   = document.getElementById('classField');
+const gradeYearSel = document.getElementById('gradeYear');
+const classNameSel = document.getElementById('className');
 const toggleMode   = document.getElementById('toggleMode');
 const googleBtn    = document.getElementById('googleBtn');
+
+// الفصول متظبطة لحد دلوقتي للأول الثانوي بس (1/1 → 1/10)؛ باقي الصفوف هتتضاف أول ما تتظبط
+function renderClassOptions() {
+  classNameSel.innerHTML = '<option value="">اختر الفصل</option>';
+  if (gradeYearSel.value === 'الأول الثانوي') {
+    for (let i = 1; i <= 10; i++) {
+      const opt = document.createElement('option');
+      opt.value = '1/' + i;
+      opt.textContent = '1/' + i;
+      classNameSel.appendChild(opt);
+    }
+    classField.style.display = 'block';
+  } else {
+    classField.style.display = 'none';
+  }
+}
+gradeYearSel.addEventListener('change', renderClassOptions);
 
 function setSignupFieldsVisible(visible) {
   const d = visible ? 'block' : 'none';
   nameField.style.display   = d;
   gradeField.style.display  = d;
   schoolField.style.display = d;
-  classField.style.display  = d;
+  if (visible) renderClassOptions(); else classField.style.display = 'none';
 }
 
 toggleMode.addEventListener('click', (e) => {
