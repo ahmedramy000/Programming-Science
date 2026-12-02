@@ -13,6 +13,13 @@ const os = require('os');
 const crypto = require('crypto');
 const store = require('./store');
 const { attachWss } = require('./terminal');
+const { createClient } = require('@supabase/supabase-js');
+
+// نفس الـURL والـanon key المستخدمين في الفرونت (supabase-client.js) — بنتحقق بيهم من توكنات المستخدمين
+const SUPABASE_URL = process.env.SUPABASE_URL || 'https://ckdgtniilctkxuclujdr.supabase.co';
+const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY ||
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNrZGd0bmlpbGN0a3h1Y2x1amRyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5OTUwMjIsImV4cCI6MjExMTU3MTAyMn0.B-oIxWxGvZ4AdmCENVtfsqHBRyWjFHOEU0FrvbbljNI';
+const supabaseAuth = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const app = express();
 app.set('trust proxy', 1); // Render/Vercel: IP المستخدم الحقيقي بدل IP البروكسي
@@ -92,11 +99,15 @@ app.post('/api/auth/login', async (req, res) => {
   }
 });
 
+// بيتحقق من توكن Supabase (نفس التوكن اللي الفرونت بيبعته بعد تسجيل الدخول بـSupabase Auth)
 async function requireAuth(req, res, next) {
   try {
-    const userId = await store.getSessionUserId(bearerToken(req));
-    if (!userId) return res.status(401).json({ error: 'لازم تسجل دخول الأول' });
-    req.userId = userId;
+    const token = bearerToken(req);
+    if (!token) return res.status(401).json({ error: 'لازم تسجل دخول الأول' });
+    const { data, error } = await supabaseAuth.auth.getUser(token);
+    if (error || !data?.user) return res.status(401).json({ error: 'لازم تسجل دخول الأول' });
+    req.userId = data.user.id;
+    req.userEmail = (data.user.email || '').trim().toLowerCase();
     next();
   } catch (e) {
     console.error('[session]', e.message);
@@ -105,21 +116,18 @@ async function requireAuth(req, res, next) {
 }
 
 // الأدمن = الإيميل اللي في متغير البيئة ADMIN_EMAIL على Render (مش مكتوب في الكود)
-function isAdminUser(u) {
+function isAdminUser(email) {
   const adminEmail = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
-  return !!adminEmail && !!u && (u.email || '').trim().toLowerCase() === adminEmail;
+  return !!adminEmail && !!email && email === adminEmail;
 }
 
 app.get('/api/auth/me', requireAuth, async (req, res) => {
-  const user = await store.findUserById(req.userId);
-  if (!user) return res.status(404).json({ error: 'المستخدم مش موجود' });
-  res.json({ user: publicUser(user), isAdmin: isAdminUser(user) });
+  res.json({ user: { id: req.userId, email: req.userEmail }, isAdmin: isAdminUser(req.userEmail) });
 });
 
 // زرار "تحديث الموقع" للأدمن: بيبعت طلب لـ Render Deploy Hook (سري في متغير البيئة RENDER_DEPLOY_HOOK_URL)
 app.post('/api/admin/redeploy', requireAuth, async (req, res) => {
-  const user = await store.findUserById(req.userId);
-  if (!isAdminUser(user)) return res.status(403).json({ error: 'مش مسموح' });
+  if (!isAdminUser(req.userEmail)) return res.status(403).json({ error: 'مش مسموح' });
   // بيحدّث الاتنين: الباك إند على Render، والفرونت على Vercel (الـhooks سرية في متغيرات البيئة)
   const targets = [
     { name: 'Render', url: process.env.RENDER_DEPLOY_HOOK_URL },
