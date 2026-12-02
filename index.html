@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="ar" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>علوم البرمجة // login</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#000000">
+<style>
+  :root{ --green:#00ff8c; --green-dim:#0a4a30; --bg:#040705; }
+  *{box-sizing:border-box;}
+  html,body{height:100%; margin:0;}
+  body{
+    background:var(--bg); color:var(--green);
+    font-family:"Courier New",ui-monospace,monospace;
+    display:flex; align-items:center; justify-content:center;
+    min-height:100%; overflow:hidden; position:relative;
+    padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+  }
+  canvas#rain{position:fixed; inset:0; z-index:0; opacity:.55;}
+
+  .layout{position:relative; z-index:1; display:flex; align-items:center; justify-content:center; width:100%;}
+  .hero{display:none;}
+
+  /* تابلت وكمبيوتر: واجهة مقسومة بدل الكارت العايم لوحده في النص */
+  @media (min-width:860px){
+    body{padding-inline:48px;}
+    .layout{max-width:1080px; gap:72px; justify-content:space-between;}
+    .hero{
+      display:block; flex:1; max-width:440px; direction:rtl; text-align:right;
+    }
+    .hero-brand{font-size:36px; font-weight:bold; letter-spacing:1px; margin-bottom:16px; text-shadow:0 0 10px rgba(0,255,140,.5);}
+    .hero-tag{font-size:14px; color:#0a7a4d; line-height:1.9; margin-bottom:34px; max-width:400px;}
+    .hero-stats{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:16px; font-size:13.5px; color:#0edb82; border-top:1px solid var(--green-dim); padding-top:22px;}
+    .hero-stats .n{font-size:21px; font-weight:bold; color:var(--green); margin-inline-end:8px;}
+    .panel{flex:none; width:380px;}
+  }
+
+  .panel{
+    position:relative; z-index:1; width:min(380px,90vw);
+    background:rgba(4,10,6,.82); border:1px solid var(--green-dim);
+    border-radius:4px; padding:26px 24px 22px;
+    box-shadow:0 0 0 1px rgba(0,255,140,.08), 0 0 36px -6px rgba(0,255,140,.35);
+    backdrop-filter:blur(2px);
+  }
+  .boot{font-size:11px; line-height:1.9; color:#0edb82; margin-bottom:16px; min-height:90px; white-space:pre-wrap;}
+  .boot .cur{display:inline-block; width:7px; height:13px; background:var(--green); vertical-align:-2px; animation:blink 1s step-end infinite;}
+  @keyframes blink{50%{opacity:0;}}
+
+  .brand{font-size:19px; font-weight:bold; letter-spacing:1px; margin-bottom:4px; text-shadow:0 0 8px rgba(0,255,140,.6);}
+  .brand::before{content:"> "; opacity:.7;}
+  .sub{font-size:11px; color:#0a7a4d; margin-bottom:20px;}
+
+  .field{margin-bottom:14px;}
+  .field label{display:block; font-size:11px; color:#0edb82; margin-bottom:5px;}
+  .field label::before{content:"$ ";}
+  .field input{
+    width:100%; background:#050a07; border:1px solid var(--green-dim); border-radius:3px;
+    padding:10px 10px; color:var(--green); font-family:inherit; font-size:13px; outline:none;
+  }
+  .field input:focus, .field select:focus{border-color:var(--green); box-shadow:0 0 8px -1px rgba(0,255,140,.5);}
+  .field select{
+    width:100%; background:#050a07; border:1px solid var(--green-dim); border-radius:3px;
+    padding:10px 10px; color:var(--green); font-family:inherit; font-size:13px; outline:none;
+  }
+
+  .go{
+    width:100%; margin-top:6px; padding:11px; background:var(--green); color:#021a10;
+    border:none; border-radius:3px; font-family:inherit; font-weight:bold; font-size:13.5px;
+    letter-spacing:1px; cursor:pointer; text-transform:uppercase;
+  }
+  .go:active{transform:scale(.98);}
+
+  .skip{display:block; text-align:center; margin-top:14px; font-size:11px; color:#0a7a4d; text-decoration:none;}
+  .skip:hover{color:var(--green);}
+
+  .note{margin-top:16px; font-size:10px; color:#0a7a4d; line-height:1.7; border-top:1px solid var(--green-dim); padding-top:10px;}
+  .formerr{font-size:11px; color:#ff6666; min-height:14px; margin-bottom:4px;}
+  .btn-google{width:100%;padding:11px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;font-size:14px;font-family:inherit;margin-bottom:10px;display:flex;align-items:center;justify-content:center;gap:6px;}
+  .btn-google:hover{border-color:var(--accent);}
+  .or-sep{display:flex;align-items:center;gap:8px;margin:8px 0;color:var(--muted);font-size:12px;}
+  .or-sep::before,.or-sep::after{content:'';flex:1;height:1px;background:var(--border);}
+</style>
+</head>
+<body>
+
+<canvas id="rain"></canvas>
+
+<div class="layout">
+  <div class="hero">
+    <div class="hero-brand">&gt; علوم البرمجة</div>
+    <div class="hero-tag">منصة تعليمية عربية تجمع البرمجة والأمن السيبراني في مكان واحد — دروس تفاعلية، كتاب مراجعة، وامتحانات شاملة.</div>
+    <ul class="hero-stats">
+      <li><span class="n">34</span> درس تفاعلي عبر 13 وحدة</li>
+      <li><span class="n">3</span> صفوف دراسية (أول، تاني، تالتة)</li>
+      <li><span class="n">6</span> امتحانات شاملة بنظام XP وميداليات</li>
+    </ul>
+  </div>
+
+  <div class="panel">
+  <div class="boot" id="boot"></div>
+  <div class="brand">علوم البرمجة</div>
+  <div class="sub">// access terminal — enter credentials to continue</div>
+
+  <form id="loginForm">
+    <div class="field" id="nameField" style="display:none;">
+      <label>full_name</label>
+      <input type="text" id="fullName" autocomplete="name" placeholder="اسمك الكامل">
+    </div>
+    <div class="field">
+      <label>email</label>
+      <input type="email" id="email" autocomplete="email" placeholder="you@mail.com" required>
+    </div>
+    <div class="field" id="ageField" style="display:none;">
+      <label>age</label>
+      <input type="number" id="age" min="5" max="18" placeholder="12">
+    </div>
+    <div class="field" id="gradeField" style="display:none;">
+      <label>grade_year</label>
+      <select id="gradeYear">
+        <option value="">اختر الصف</option>
+        <option value="الثالث الإعدادي">الثالث الإعدادي</option>
+        <option value="الأول الثانوي">الأول الثانوي</option>
+        <option value="الثاني بكالوريا">الثاني بكالوريا</option>
+      </select>
+    </div>
+    <div class="field" id="schoolField" style="display:none;">
+      <label>school_name</label>
+      <input type="text" id="schoolName" value="مدرسة الجرايدة الثانوية المشتركة" readonly style="opacity:.8;">
+    </div>
+    <div class="field" id="classField" style="display:none;">
+      <label>class</label>
+      <select id="className">
+        <option value="">اختر الفصل</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>password</label>
+      <input type="password" id="pass" autocomplete="current-password" placeholder="••••••••" required>
+    </div>
+    <div class="formerr" id="formErr"></div>
+    <button type="submit" class="go" id="goBtn">[ دخول ]</button>
+    <div class="or-sep"><span>أو</span></div>
+    <button type="button" id="googleBtn" class="btn-google">
+      <svg width="18" height="18" viewBox="0 0 48 48" style="vertical-align:middle;flex:none"><path fill="#4285F4" d="M44.5 20H24v8.5h11.7C34.2 33.9 29.6 37 24 37c-7.2 0-13-5.8-13-13s5.8-13 13-13c3.1 0 6 1.1 8.1 2.9l6.4-6.4C34.6 5.1 29.6 3 24 3 12.4 3 3 12.4 3 24s9.4 21 21 21c10.5 0 20-7.5 20-21 0-1.4-.1-2.7-.5-4z"/><path fill="#34A853" d="M6.3 14.7l7 5.1C15 16.1 19.2 13 24 13c3.1 0 6 1.1 8.1 2.9l6.4-6.4C34.6 5.1 29.6 3 24 3 16.1 3 9.3 7.9 6.3 14.7z"/><path fill="#FBBC05" d="M24 45c5.5 0 10.5-1.9 14.3-5l-6.6-5.4C29.8 36.3 27 37 24 37c-5.6 0-10.2-3.1-11.7-7.5l-7 5.4C8.9 41.4 15.9 45 24 45z"/><path fill="#EA4335" d="M44.5 20H24v8.5h11.7c-.6 2.3-2 4.3-3.9 5.7l6.6 5.4C42.4 36.1 45 30.5 45 24c0-1.4-.1-2.7-.5-4z"/></svg>
+    </button>
+  </form>
+
+  <a class="skip" href="#" id="toggleMode">معندكش حساب؟ اعمل واحد جديد</a>
+  <a class="skip" href="home.html">تخطي ← الدخول كزائر</a>
+  </div>
+</div>
+
+<script>
+// شاشة إقلاع نصية بسيطة (ديكور بس)
+const bootLines = [
+  "booting elom-elbarmaga-os v2.0 ...",
+  "mounting /courses /cyber /book ...",
+  "ready.",
+];
+const bootEl = document.getElementById('boot');
+let li = 0;
+function typeLine(){
+  if (li >= bootLines.length) { bootEl.innerHTML += '<span class="cur"></span>'; return; }
+  const line = bootLines[li++];
+  const row = document.createElement('div');
+  bootEl.appendChild(row);
+  let ci = 0;
+  const t = setInterval(() => {
+    row.textContent = line.slice(0, ci++);
+    if (ci > line.length) { clearInterval(t); setTimeout(typeLine, 120); }
+  }, 14);
+}
+typeLine();
+
+// مطر رقمي خفيف في الخلفية
+const canvas = document.getElementById('rain');
+const ctx = canvas.getContext('2d');
+function resize(){ canvas.width = innerWidth; canvas.height = innerHeight; }
+resize(); addEventListener('resize', resize);
+const cols = Math.floor(innerWidth / 16);
+const drops = new Array(cols).fill(0);
+const chars = "01アイウエオカキクケコ$#%&01010101";
+function draw(){
+  ctx.fillStyle = 'rgba(4,7,5,0.12)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#00ff8c';
+  ctx.font = '13px monospace';
+  drops.forEach((y, i) => {
+    const ch = chars[Math.floor(Math.random() * chars.length)];
+    ctx.fillText(ch, i * 16, y);
+    if (y > canvas.height && Math.random() > 0.975) drops[i] = 0;
+    else drops[i] = y + 16;
+  });
+}
+setInterval(draw, 55);
+</script>
+
+<script type="module">
+import { signup, login, loginGoogle, onAuthChange } from './assets/js/supabase-client.js';
+
+const API_BASE = 'https://programming-science.onrender.com';
+const formErr  = document.getElementById('formErr');
+
+// لو مسجّل دخول بالفعل → روح الرئيسية
+onAuthChange((user) => {
+  if (user) {
+    localStorage.setItem('ps_user', JSON.stringify(user));
+    location.replace('home.html');
+  } else {
+    localStorage.removeItem('ps_user');
+    formErr.textContent = '';
+  }
+});
+
+let signupMode = false;
+const nameField    = document.getElementById('nameField');
+const gradeField   = document.getElementById('gradeField');
+const schoolField  = document.getElementById('schoolField');
+const classField   = document.getElementById('classField');
+const gradeYearSel = document.getElementById('gradeYear');
+const classNameSel = document.getElementById('className');
+const toggleMode   = document.getElementById('toggleMode');
+const googleBtn    = document.getElementById('googleBtn');
+
+// الفصول متظبطة لحد دلوقتي للأول الثانوي بس (1/1 → 1/10)؛ باقي الصفوف هتتضاف أول ما تتظبط
+function renderClassOptions() {
+  classNameSel.innerHTML = '<option value="">اختر الفصل</option>';
+  if (gradeYearSel.value === 'الأول الثانوي') {
+    for (let i = 1; i <= 10; i++) {
+      const opt = document.createElement('option');
+      opt.value = '1/' + i;
+      opt.textContent = '1/' + i;
+      classNameSel.appendChild(opt);
+    }
+    classField.style.display = 'block';
+  } else {
+    classField.style.display = 'none';
+  }
+}
+gradeYearSel.addEventListener('change', renderClassOptions);
+
+function setSignupFieldsVisible(visible) {
+  const d = visible ? 'block' : 'none';
+  nameField.style.display   = d;
+  gradeField.style.display  = d;
+  schoolField.style.display = d;
+  if (visible) renderClassOptions(); else classField.style.display = 'none';
+}
+
+toggleMode.addEventListener('click', (e) => {
+  e.preventDefault();
+  signupMode = !signupMode;
+  setSignupFieldsVisible(signupMode);
+  toggleMode.textContent  = signupMode ? 'عندك حساب؟ سجل دخول' : 'معندكش حساب؟ اعمل واحد جديد';
+});
+
+document.getElementById('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email    = document.getElementById('email').value.trim();
+  const password = document.getElementById('pass').value;
+  const name     = document.getElementById('fullName')?.value?.trim() || '';
+  const gradeYear  = document.getElementById('gradeYear')?.value || '';
+  const schoolName = document.getElementById('schoolName')?.value?.trim() || '';
+  const className  = document.getElementById('className')?.value?.trim() || '';
+  formErr.textContent = '⏳ جاري...';
+  try {
+    if (signupMode) {
+      const user = await signup(name || email, email, password, {
+        grade_year: gradeYear, school_name: schoolName, class_name: className,
+      });
+      if (user.needsEmailConfirmation) {
+        formErr.style.color = 'var(--green)';
+        formErr.textContent = '✅ اتعمل الحساب! روح افتح إيميلك واضغط على رابط التأكيد، وبعدين ارجع سجّل دخول هنا.';
+        return; // لسه مفيش session — متحولش الصفحة لحد ما يأكد إيميله
+      }
+      localStorage.setItem('ps_user', JSON.stringify(user));
+    } else {
+      const user = await login(email, password);
+      localStorage.setItem('ps_user', JSON.stringify(user));
+    }
+  } catch(e) {
+    formErr.style.color = '';
+    const msg = (e.message || '').toLowerCase();
+    const map = [
+      [/already registered|already.*exists/, 'الإيميل ده مسجّل قبل كده'],
+      [/invalid login credentials/, 'الإيميل أو كلمة المرور غلط'],
+      [/email not confirmed/, 'لازم تأكد إيميلك الأول — افتح الرسالة اللي وصلتلك وادوس على الرابط'],
+      [/password.*at least|password.*6/, 'كلمة المرور لازم تكون 6 حروف على الأقل'],
+      [/invalid.*email|unable to validate email/, 'الإيميل مش صح'],
+      [/rate limit|too many/, 'محاولات كتير — جرّب بعد شوية'],
+    ];
+    const hit = map.find(([re]) => re.test(msg));
+    formErr.textContent = hit ? hit[1] : e.message;
+  }
+});
+
+// تسجيل دخول بـGoogle (تحويل صفحة لجوجل ورجوع، مش نافذة منبثقة)
+googleBtn && googleBtn.addEventListener('click', async () => {
+  formErr.textContent = '⏳ جاري التحويل لجوجل...';
+  try {
+    await loginGoogle();
+  } catch(e) {
+    formErr.textContent = e.message;
+  }
+});
+
+// دخول كزائر
+document.getElementById('guestBtn')?.addEventListener('click', () => {
+  localStorage.removeItem('ps_token');
+  localStorage.removeItem('ps_user');
+  location.href = 'home.html';
+});
+</script>
+
+</body>
+</html>
