@@ -112,10 +112,10 @@
 <script src="assets/js/icons-inject.js"></script>
 <script src="assets/js/progress.js"></script>
 <script type="module">
-import { fbLogout, fbOnAuthChange, fbIsAdmin } from './assets/js/firebase-init.js';
+import { logout, getAccessToken, onAuthChange, isAdmin } from './assets/js/supabase-client.js';
 
 // حالة الحساب
-fbOnAuthChange((user) => {
+onAuthChange((user) => {
   const el = document.getElementById('accountStatus');
   if (!el) return;
   if (user) {
@@ -127,7 +127,7 @@ fbOnAuthChange((user) => {
       let synced=true;
       try { if(window.PSAccountSync) synced=await window.PSAccountSync.pushNow(); } catch {}
       if(!synced&&!confirm('مقدرتش أزامن آخر تقدّم. تخرج برضه؟')) return;
-      await fbLogout();
+      await logout();
       const del=[];
       for(let i=0;i<localStorage.length;i++){
         const k=localStorage.key(i);
@@ -139,7 +139,7 @@ fbOnAuthChange((user) => {
     });
     el.appendChild(out);
     // زرار الأدمن
-    if (fbIsAdmin(user)) {
+    if (isAdmin(user)) {
       document.getElementById('adminCard').style.display='block';
     }
   } else {
@@ -154,9 +154,8 @@ document.getElementById('redeployBtn').addEventListener('click', async () => {
   const status=document.getElementById('redeployStatus');
   status.textContent='جاري الإرسال...';
   try {
-    // نستخدم Firebase ID token بدل ps_token القديم
-    const { getAuth } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js');
-    const tok = await getAuth().currentUser?.getIdToken();
+    // نستخدم Supabase access token بدل Firebase ID token القديم
+    const tok = await getAccessToken();
     const r=await fetch(API_BASE+'/api/admin/redeploy',{method:'POST',headers:{Authorization:'Bearer '+(tok||'')}});
     const d=await r.json().catch(()=>({}));
     status.textContent=r.ok?'✅ '+d.message:'❌ '+(d.error||'حصل خطأ');

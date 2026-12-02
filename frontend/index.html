@@ -57,8 +57,10 @@
 
   .note{margin-top:16px; font-size:10px; color:#0a7a4d; line-height:1.7; border-top:1px solid var(--green-dim); padding-top:10px;}
   .formerr{font-size:11px; color:#ff6666; min-height:14px; margin-bottom:4px;}
-  .btn-google{width:100%;padding:11px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;font-size:14px;font-family:inherit;margin-bottom:10px;}
+  .btn-google{width:100%;padding:11px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;font-size:14px;font-family:inherit;margin-bottom:10px;display:flex;align-items:center;justify-content:center;gap:6px;}
   .btn-google:hover{border-color:var(--accent);}
+  .or-sep{display:flex;align-items:center;gap:8px;margin:8px 0;color:var(--muted);font-size:12px;}
+  .or-sep::before,.or-sep::after{content:'';flex:1;height:1px;background:var(--border);}
 </style>
 </head>
 <body>
@@ -89,6 +91,11 @@
     </div>
     <div class="formerr" id="formErr"></div>
     <button type="submit" class="go" id="goBtn">[ دخول ]</button>
+    <div class="or-sep"><span>أو</span></div>
+    <button type="button" id="googleBtn" class="btn-google">
+      <svg width="18" height="18" viewBox="0 0 48 48" style="vertical-align:middle;margin-left:6px;flex:none"><path fill="#4285F4" d="M44.5 20H24v8.5h11.7C34.2 33.9 29.6 37 24 37c-7.2 0-13-5.8-13-13s5.8-13 13-13c3.1 0 6 1.1 8.1 2.9l6.4-6.4C34.6 5.1 29.6 3 24 3 12.4 3 3 12.4 3 24s9.4 21 21 21c10.5 0 20-7.5 20-21 0-1.4-.1-2.7-.5-4z"/><path fill="#34A853" d="M6.3 14.7l7 5.1C15 16.1 19.2 13 24 13c3.1 0 6 1.1 8.1 2.9l6.4-6.4C34.6 5.1 29.6 3 24 3 16.1 3 9.3 7.9 6.3 14.7z"/><path fill="#FBBC05" d="M24 45c5.5 0 10.5-1.9 14.3-5l-6.6-5.4C29.8 36.3 27 37 24 37c-5.6 0-10.2-3.1-11.7-7.5l-7 5.4C8.9 41.4 15.9 45 24 45z"/><path fill="#EA4335" d="M44.5 20H24v8.5h11.7c-.6 2.3-2 4.3-3.9 5.7l6.6 5.4C42.4 36.1 45 30.5 45 24c0-1.4-.1-2.7-.5-4z"/></svg>
+      تسجيل الدخول بـGoogle
+    </button>
   </form>
 
   <a class="skip" href="#" id="toggleMode">معندكش حساب؟ اعمل واحد جديد</a>
@@ -96,13 +103,13 @@
 </div>
 
 <script type="module">
-import { fbSignup, fbLogin, fbLoginGoogle, fbLogout, fbOnAuthChange } from './assets/js/firebase-init.js';
+import { signup, login, loginGoogle, onAuthChange } from './assets/js/supabase-client.js';
 
 const API_BASE = 'https://programming-science.onrender.com';
 const formErr  = document.getElementById('formErr');
 
 // لو مسجّل دخول بالفعل → روح الرئيسية
-fbOnAuthChange((user) => {
+onAuthChange((user) => {
   if (user) {
     localStorage.setItem('ps_user', JSON.stringify(user));
     location.replace('home.html');
@@ -133,31 +140,30 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
   formErr.textContent = '⏳ جاري...';
   try {
     const user = signupMode
-      ? await fbSignup(name || email, email, password)
-      : await fbLogin(email, password);
+      ? await signup(name || email, email, password)
+      : await login(email, password);
     localStorage.setItem('ps_user', JSON.stringify(user));
   } catch(e) {
-    const msgs = {
-      'auth/email-already-in-use': 'الإيميل ده مسجّل قبل كده',
-      'auth/wrong-password': 'كلمة المرور غلط',
-      'auth/user-not-found': 'مفيش حساب بالإيميل ده',
-      'auth/weak-password': 'كلمة المرور لازم تكون 6 حروف على الأقل',
-      'auth/invalid-email': 'الإيميل مش صح',
-      'auth/invalid-credential': 'الإيميل أو كلمة المرور غلط',
-      'auth/too-many-requests': 'محاولات كتير — جرّب بعد شوية',
-    };
-    formErr.textContent = msgs[e.code] || e.message;
+    const msg = (e.message || '').toLowerCase();
+    const map = [
+      [/already registered|already.*exists/, 'الإيميل ده مسجّل قبل كده'],
+      [/invalid login credentials/, 'الإيميل أو كلمة المرور غلط'],
+      [/password.*at least|password.*6/, 'كلمة المرور لازم تكون 6 حروف على الأقل'],
+      [/invalid.*email|unable to validate email/, 'الإيميل مش صح'],
+      [/rate limit|too many/, 'محاولات كتير — جرّب بعد شوية'],
+    ];
+    const hit = map.find(([re]) => re.test(msg));
+    formErr.textContent = hit ? hit[1] : e.message;
   }
 });
 
-// تسجيل دخول بـGoogle
+// تسجيل دخول بـGoogle (تحويل صفحة لجوجل ورجوع، مش نافذة منبثقة)
 googleBtn && googleBtn.addEventListener('click', async () => {
-  formErr.textContent = '⏳ جاري...';
+  formErr.textContent = '⏳ جاري التحويل لجوجل...';
   try {
-    const user = await fbLoginGoogle();
-    localStorage.setItem('ps_user', JSON.stringify(user));
+    await loginGoogle();
   } catch(e) {
-    formErr.textContent = e.code === 'auth/popup-closed-by-user' ? 'تم إغلاق نافذة Google' : e.message;
+    formErr.textContent = e.message;
   }
 });
 
