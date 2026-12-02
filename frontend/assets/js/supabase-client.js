@@ -1,0 +1,120 @@
+// ============================================================
+// Supabase: Auth + Database (profiles + progress_items)
+// بيستبدل نظام Firebase القديم (firebase-init.js)
+// بيشتغل من الفرونت مباشرة بدون الحاجة للباك إند
+// ============================================================
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+const SUPABASE_URL = 'https://ckdgtniilctkxuclujdr.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNrZGd0bmlpbGN0a3h1Y2x1amRyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5OTUwMjIsImV4cCI6MjExMTU3MTAyMn0.B-oIxWxGvZ4AdmCENVtfsqHBRyWjFHOEU0FrvbbljNI';
+
+const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const ADMIN_EMAIL = 'riham1061989@gmail.com'; // نفس الـADMIN_EMAIL على Render
+
+// ============================================================
+// واجهة عامة بنفس شكل النظام القديم — ما محتاجش تغيّر منطق باقي الكود
+// ============================================================
+
+function authUser(u) {
+  if (!u) return null;
+  return { id: u.id, full_name: u.user_metadata?.full_name || u.email, email: u.email };
+}
+
+// بينشئ صف في profiles أول مرة (مكافئ setDoc في Firestore القديم)
+async function ensureProfile(u) {
+  if (!u) return;
+  try {
+    await supabase.from('profiles').upsert(
+      { id: u.id, full_name: u.user_metadata?.full_name || u.email },
+      { onConflict: 'id', ignoreDuplicates: true }
+    );
+  } catch { /* تجاهل — مش حرج لو فشلت */ }
+}
+
+// تسجيل حساب جديد
+async function signup(fullName, email, password) {
+  const { data, error } = await supabase.auth.signUp({
+    email, password,
+    options: { data: { full_name: fullName } },
+  });
+  if (error) throw error;
+  if (data.user) await ensureProfile(data.user);
+  return authUser(data.user);
+}
+
+// تسجيل دخول بإيميل
+async function login(email, password) {
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) throw error;
+  return authUser(data.user);
+}
+
+// تسجيل دخول بـGoogle — ملحوظة: Supabase بيشتغل بتحويل صفحة (redirect) مش popup زي Firebase
+async function loginGoogle() {
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: location.href },
+  });
+  if (error) throw error;
+  return null; // الصفحة هتتحول لجوجل وترجع؛ onAuthChange هيستلم النتيجة بعد الرجوع
+}
+
+// تسجيل خروج
+async function logout() {
+  await supabase.auth.signOut();
+}
+
+// التوكن الحالي (لاستخدامه مع الباك إند، بدل Firebase getIdToken القديم)
+async function getAccessToken() {
+  const { data } = await supabase.auth.getSession();
+  return data.session?.access_token || null;
+}
+
+// مراقبة حالة تسجيل الدخول (بينادي فورًا بالحالة الحالية كمان، زي onAuthStateChanged)
+function onAuthChange(callback) {
+  supabase.auth.onAuthStateChange((_event, session) => {
+    const u = session?.user || null;
+    if (u) ensureProfile(u);
+    callback(authUser(u));
+  });
+}
+
+// هل المستخدم أدمن؟
+function isAdmin(user) {
+  return !!user && user.email === ADMIN_EMAIL;
+}
+
+// حفظ التقدم في progress_items
+async function saveProgress(items) {
+  const { data: { session } } = await supabase.auth.getSession();
+  const uid = session?.user?.id;
+  if (!uid) return false;
+  const rows = Object.keys(items).map((key) => ({
+    user_id: uid, key, value: items[key].value, mtime: items[key].mtime,
+  }));
+  if (!rows.length) return true;
+  try {
+    const { error } = await supabase.from('progress_items').upsert(rows, { onConflict: 'user_id,key' });
+    return !error;
+  } catch { return false; }
+}
+
+// جلب التقدم من progress_items
+async function getProgress() {
+  const { data: { session } } = await supabase.auth.getSession();
+  const uid = session?.user?.id;
+  if (!uid) return null;
+  try {
+    const { data, error } = await supabase.from('progress_items').select('key,value,mtime').eq('user_id', uid);
+    if (error) return null;
+    const items = {};
+    (data || []).forEach((r) => { items[r.key] = { value: r.value, mtime: Number(r.mtime) }; });
+    return items;
+  } catch { return null; }
+}
+
+export {
+  signup, login, loginGoogle, logout,
+  getAccessToken, saveProgress, getProgress,
+  onAuthChange, isAdmin, supabase,
+};

@@ -1,9 +1,9 @@
 // ============================================================
-// مزامنة الحساب عبر Firebase Firestore
+// مزامنة الحساب عبر Supabase (progress_items)
 // بيستبدل نظام account-sync القديم (Render /api/progress)
 // ============================================================
-import { fbSaveProgress, fbGetProgress, fbOnAuthChange, fbIsAdmin }
-  from './firebase-init.js';
+import { saveProgress, getProgress, onAuthChange }
+  from './supabase-client.js';
 
 (function () {
   'use strict';
@@ -63,7 +63,7 @@ import { fbSaveProgress, fbGetProgress, fbOnAuthChange, fbIsAdmin }
   }
 
   async function pushNow() {
-    try { return await fbSaveProgress(buildItems()); } catch { return false; }
+    try { return await saveProgress(buildItems()); } catch { return false; }
   }
 
   function schedulePush() {
@@ -83,7 +83,7 @@ import { fbSaveProgress, fbGetProgress, fbOnAuthChange, fbIsAdmin }
 
   async function pullAndMerge() {
     let remote;
-    try { remote=await fbGetProgress(); } catch { return; }
+    try { remote=await getProgress(); } catch { return; }
     if(!remote) return;
     const m=readMtimes();
     const keys=new Set([...localSyncKeys(),...Object.keys(remote)]);
@@ -115,7 +115,7 @@ import { fbSaveProgress, fbGetProgress, fbOnAuthChange, fbIsAdmin }
   }
 
   // شغّل المزامنة لما يتسجل دخول
-  fbOnAuthChange((user) => {
+  onAuthChange((user) => {
     if(user) start();
     else ready=true;
   });
