@@ -21,25 +21,29 @@ function authUser(u) {
 }
 
 // بينشئ صف في profiles أول مرة (مكافئ setDoc في Firestore القديم)
-async function ensureProfile(u) {
+// extra: { school_name, class_name, grade_year } — بتتبعت وقت التسجيل بس (مش محتاجين نعدلها هنا تاني)
+async function ensureProfile(u, extra) {
   if (!u) return;
+  const row = { id: u.id, full_name: u.user_metadata?.full_name || u.email };
+  const meta = u.user_metadata || {};
+  if (extra?.school_name ?? meta.school_name) row.school_name = extra?.school_name ?? meta.school_name;
+  if (extra?.class_name ?? meta.class_name) row.class_name = extra?.class_name ?? meta.class_name;
+  if (extra?.grade_year ?? meta.grade_year) row.grade_year = extra?.grade_year ?? meta.grade_year;
   try {
-    await supabase.from('profiles').upsert(
-      { id: u.id, full_name: u.user_metadata?.full_name || u.email },
-      { onConflict: 'id', ignoreDuplicates: true }
-    );
+    await supabase.from('profiles').upsert(row, { onConflict: 'id', ignoreDuplicates: true });
   } catch { /* تجاهل — مش حرج لو فشلت */ }
 }
 
-// تسجيل حساب جديد
-async function signup(fullName, email, password) {
+// تسجيل حساب جديد — extra: { school_name, class_name, grade_year }
+async function signup(fullName, email, password, extra = {}) {
   const { data, error } = await supabase.auth.signUp({
     email, password,
-    options: { data: { full_name: fullName } },
+    options: { data: { full_name: fullName, ...extra } },
   });
   if (error) throw error;
-  if (data.user) await ensureProfile(data.user);
-  return authUser(data.user);
+  if (data.user) await ensureProfile(data.user, extra);
+  // لو إعداد "Confirm email" شغال في Supabase، مفيش session هنا لحد ما المستخدم يأكد من إيميله
+  return { ...authUser(data.user), needsEmailConfirmation: !data.session };
 }
 
 // تسجيل دخول بإيميل
