@@ -10,7 +10,16 @@
 <meta name="theme-color" content="#0b0c0f">
 <link rel="stylesheet" href="assets/css/index.css">
 <style>
-  .wrap{max-width:min(100%,1280px); margin:0 auto; padding:24px 18px 50px; position:relative;}
+  .wrap{max-width:100%; margin:0 auto; padding:24px 18px 50px; position:relative;}
+  /* تابلت وكمبيوتر: مساحة أوسع + شبكة عمودين للكروت الثانوية بدل عمود واحد طويل */
+  @media (min-width:720px){
+    .wrap{max-width:880px; padding:44px 32px 70px;}
+    .avatar-row{margin-bottom:28px;}
+    .avatar{width:72px; height:72px;}
+    .avatar-row .name{font-size:20px;}
+    .grid2{display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:start;}
+    .grid2 .pcard{margin-bottom:0;}
+  }
   .pcard{background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:18px; margin-bottom:16px;}
   .pcard h3{margin:0 0 6px; font-size:15px; color:var(--text);}
   .pcard p{margin:0; font-size:12.5px; color:var(--muted); line-height:1.8;}
@@ -68,28 +77,30 @@
     <div class="medals-row" id="medalsRow"></div>
   </div>
 
-  <div class="pcard">
-    <h3>⬇️ تحميل التطبيق</h3>
-    <p>عايز تستخدم المنصة من غير متصفح؟ حمّل نسخة الأندرويد.</p>
-    <a class="dl-btn" href="book/downloads/Programming-Science.apk" download="Programming-Science.apk">
-      <div class="ic"><svg class="icon-svg" style="width:24px;height:24px;color:var(--accent)"><use href="#ic-download"/></svg></div>
-      <div>
-        <div class="t">تحميل APK</div>
-        <div class="s">نسخة أندرويد — تثبيت مباشر</div>
-      </div>
-    </a>
-  </div>
+  <div class="grid2">
+    <div class="pcard">
+      <h3>⬇️ تحميل التطبيق</h3>
+      <p>عايز تستخدم المنصة من غير متصفح؟ حمّل نسخة الأندرويد.</p>
+      <a class="dl-btn" href="book/downloads/Programming-Science.apk" download="Programming-Science.apk">
+        <div class="ic"><svg class="icon-svg" style="width:24px;height:24px;color:var(--accent)"><use href="#ic-download"/></svg></div>
+        <div>
+          <div class="t">تحميل APK</div>
+          <div class="s">نسخة أندرويد — تثبيت مباشر</div>
+        </div>
+      </a>
+    </div>
 
-  <div class="pcard">
-    <h3>🔄 عايز تذاكر إزاي؟</h3>
-    <p>تقدر ترجع تختار بين الكتاب والتفاعلي في أي وقت.</p>
-    <a class="dl-btn" href="home.html">
-      <div class="ic"><svg class="icon-svg" style="width:22px;height:22px;color:var(--accent2)"><use href="#ic-chat"/></svg></div>
-      <div>
-        <div class="t">غيّر طريقة المذاكرة</div>
-        <div class="s">الكتاب أو التفاعلي</div>
-      </div>
-    </a>
+    <div class="pcard">
+      <h3>🔄 عايز تذاكر إزاي؟</h3>
+      <p>تقدر ترجع تختار بين الكتاب والتفاعلي في أي وقت.</p>
+      <a class="dl-btn" href="home.html">
+        <div class="ic"><svg class="icon-svg" style="width:22px;height:22px;color:var(--accent2)"><use href="#ic-chat"/></svg></div>
+        <div>
+          <div class="t">غيّر طريقة المذاكرة</div>
+          <div class="s">الكتاب أو التفاعلي</div>
+        </div>
+      </a>
+    </div>
   </div>
 
   <div class="pcard" id="adminCard" style="display:none;">

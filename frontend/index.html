@@ -21,6 +21,23 @@
   }
   canvas#rain{position:fixed; inset:0; z-index:0; opacity:.55;}
 
+  .layout{position:relative; z-index:1; display:flex; align-items:center; justify-content:center; width:100%;}
+  .hero{display:none;}
+
+  /* تابلت وكمبيوتر: واجهة مقسومة بدل الكارت العايم لوحده في النص */
+  @media (min-width:860px){
+    body{padding-inline:48px;}
+    .layout{max-width:1080px; gap:72px; justify-content:space-between;}
+    .hero{
+      display:block; flex:1; max-width:440px; direction:rtl; text-align:right;
+    }
+    .hero-brand{font-size:36px; font-weight:bold; letter-spacing:1px; margin-bottom:16px; text-shadow:0 0 10px rgba(0,255,140,.5);}
+    .hero-tag{font-size:14px; color:#0a7a4d; line-height:1.9; margin-bottom:34px; max-width:400px;}
+    .hero-stats{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:16px; font-size:13.5px; color:#0edb82; border-top:1px solid var(--green-dim); padding-top:22px;}
+    .hero-stats .n{font-size:21px; font-weight:bold; color:var(--green); margin-inline-end:8px;}
+    .panel{flex:none; width:380px;}
+  }
+
   .panel{
     position:relative; z-index:1; width:min(380px,90vw);
     background:rgba(4,10,6,.82); border:1px solid var(--green-dim);
@@ -67,7 +84,18 @@
 
 <canvas id="rain"></canvas>
 
-<div class="panel">
+<div class="layout">
+  <div class="hero">
+    <div class="hero-brand">&gt; علوم البرمجة</div>
+    <div class="hero-tag">منصة تعليمية عربية تجمع البرمجة والأمن السيبراني في مكان واحد — دروس تفاعلية، كتاب مراجعة، وامتحانات شاملة.</div>
+    <ul class="hero-stats">
+      <li><span class="n">34</span> درس تفاعلي عبر 13 وحدة</li>
+      <li><span class="n">3</span> صفوف دراسية (أول، تاني، تالتة)</li>
+      <li><span class="n">6</span> امتحانات شاملة بنظام XP وميداليات</li>
+    </ul>
+  </div>
+
+  <div class="panel">
   <div class="boot" id="boot"></div>
   <div class="brand">علوم البرمجة</div>
   <div class="sub">// access terminal — enter credentials to continue</div>
@@ -99,7 +127,54 @@
 
   <a class="skip" href="#" id="toggleMode">معندكش حساب؟ اعمل واحد جديد</a>
   <a class="skip" href="home.html">تخطي ← الدخول كزائر</a>
+  </div>
 </div>
+
+<script>
+// شاشة إقلاع نصية بسيطة (ديكور بس)
+const bootLines = [
+  "booting elom-elbarmaga-os v2.0 ...",
+  "mounting /courses /cyber /book ...",
+  "checking credentials module ... offline (soon)",
+  "ready.",
+];
+const bootEl = document.getElementById('boot');
+let li = 0;
+function typeLine(){
+  if (li >= bootLines.length) { bootEl.innerHTML += '<span class="cur"></span>'; return; }
+  const line = bootLines[li++];
+  const row = document.createElement('div');
+  bootEl.appendChild(row);
+  let ci = 0;
+  const t = setInterval(() => {
+    row.textContent = line.slice(0, ci++);
+    if (ci > line.length) { clearInterval(t); setTimeout(typeLine, 120); }
+  }, 14);
+}
+typeLine();
+
+// مطر رقمي خفيف في الخلفية
+const canvas = document.getElementById('rain');
+const ctx = canvas.getContext('2d');
+function resize(){ canvas.width = innerWidth; canvas.height = innerHeight; }
+resize(); addEventListener('resize', resize);
+const cols = Math.floor(innerWidth / 16);
+const drops = new Array(cols).fill(0);
+const chars = "01アイウエオカキクケコ$#%&01010101";
+function draw(){
+  ctx.fillStyle = 'rgba(4,7,5,0.12)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#00ff8c';
+  ctx.font = '13px monospace';
+  drops.forEach((y, i) => {
+    const ch = chars[Math.floor(Math.random() * chars.length)];
+    ctx.fillText(ch, i * 16, y);
+    if (y > canvas.height && Math.random() > 0.975) drops[i] = 0;
+    else drops[i] = y + 16;
+  });
+}
+setInterval(draw, 55);
+</script>
 
 <script type="module">
 import { signup, login, loginGoogle, onAuthChange } from './assets/js/supabase-client.js';

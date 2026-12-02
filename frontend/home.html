@@ -39,6 +39,16 @@
     width:100%; max-width:1100px;
   }
   @media (max-width:620px){ .choices{grid-template-columns:1fr;} }
+  /* كمبيوتر كبير: كروت أطول وأوضح بدل ما تتمدد عريض فاضي */
+  @media (min-width:1000px){
+    .stage{padding:56px 24px 70px;}
+    .choice{min-height:360px; padding:40px 36px;}
+    .choice.book .glyph{font-size:60px;}
+    .choice.book h2{font-size:30px;}
+    .choice.book p{font-size:15.5px;}
+    .choice.chatty h2{font-size:27px;}
+    .choice.chatty p{font-size:14.5px;}
+  }
 
   .choice{
     position:relative; display:block; text-decoration:none; overflow:hidden;
