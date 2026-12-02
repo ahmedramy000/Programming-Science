@@ -225,10 +225,11 @@ const classNameSel = document.getElementById('className');
 const toggleMode   = document.getElementById('toggleMode');
 const googleBtn    = document.getElementById('googleBtn');
 
-// الفصول متظبطة لحد دلوقتي للأول الثانوي بس (1/1 → 1/10)؛ باقي الصفوف هتتضاف أول ما تتظبط
+// الفصول (1/1 → 1/10) متظبطة للأول الثانوي بس؛ اسم المدرسة بيظهر للأول الثانوي والثاني بكالوريا (مفيش غير مدرسة واحدة حاليًا)؛ الثالث الإعدادي لسه من غير مدرسة ولا فصول
 function renderClassOptions() {
   classNameSel.innerHTML = '<option value="">اختر الفصل</option>';
-  if (gradeYearSel.value === 'الأول الثانوي') {
+  const grade = gradeYearSel.value;
+  if (grade === 'الأول الثانوي') {
     for (let i = 1; i <= 10; i++) {
       const opt = document.createElement('option');
       opt.value = '1/' + i;
@@ -239,6 +240,7 @@ function renderClassOptions() {
   } else {
     classField.style.display = 'none';
   }
+  schoolField.style.display = (grade === 'الأول الثانوي' || grade === 'الثاني بكالوريا') ? 'block' : 'none';
 }
 gradeYearSel.addEventListener('change', renderClassOptions);
 
@@ -246,8 +248,8 @@ function setSignupFieldsVisible(visible) {
   const d = visible ? 'block' : 'none';
   nameField.style.display   = d;
   gradeField.style.display  = d;
-  schoolField.style.display = d;
-  if (visible) renderClassOptions(); else classField.style.display = 'none';
+  if (visible) renderClassOptions();
+  else { classField.style.display = 'none'; schoolField.style.display = 'none'; }
 }
 
 toggleMode.addEventListener('click', (e) => {
