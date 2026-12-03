@@ -63,6 +63,14 @@ async function loginGoogle() {
   return null; // الصفحة هتتحول لجوجل وترجع؛ onAuthChange هيستلم النتيجة بعد الرجوع
 }
 
+// إضافة/تغيير باسورد للحساب الحالي — ده اللي بيخلي حساب اتعمل بجوجل يقدر كمان يدخل بإيميل وباسورد
+// (الطريقة الرسمية من Supabase: https://supabase.com/docs/guides/auth/auth-identity-linking)
+async function setPassword(newPassword) {
+  const { error } = await supabase.auth.updateUser({ password: newPassword });
+  if (error) throw error;
+  return true;
+}
+
 // تسجيل خروج
 async function logout() {
   await supabase.auth.signOut();
@@ -118,7 +126,7 @@ async function getProgress() {
 }
 
 export {
-  signup, login, loginGoogle, logout,
+  signup, login, loginGoogle, logout, setPassword,
   getAccessToken, saveProgress, getProgress,
   onAuthChange, isAdmin, supabase,
 };
