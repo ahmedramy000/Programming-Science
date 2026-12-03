@@ -103,6 +103,19 @@
     </div>
   </div>
 
+  <div class="pcard">
+    <h3>🔑 تأمين الحساب بباسورد</h3>
+    <p>لو داخل بجوجل، حط باسورد هنا عشان تقدر تدخل بالإيميل والباسورد كمان من غير ما تدوس زرار جوجل.</p>
+    <input type="password" id="newPass" placeholder="باسورد جديد (6 حروف فأكتر)"
+      style="width:100%; box-sizing:border-box; padding:11px 12px; border-radius:10px; border:1px solid var(--border); background:#0b1322; color:var(--text); font-size:14px; margin-bottom:8px;">
+    <input type="password" id="newPass2" placeholder="أكد الباسورد"
+      style="width:100%; box-sizing:border-box; padding:11px 12px; border-radius:10px; border:1px solid var(--border); background:#0b1322; color:var(--text); font-size:14px; margin-bottom:10px;">
+    <button id="setPassBtn" class="dl-btn" style="width:100%; justify-content:center; cursor:pointer; border:none; font-family:inherit;">
+      <div class="t">حفظ الباسورد</div>
+    </button>
+    <div id="passMsg" style="font-size:12.5px; margin-top:8px; min-height:16px;"></div>
+  </div>
+
   <div class="pcard" id="adminCard" style="display:none;">
     <h3>🛠️ إدارة الموقع (أدمن)</h3>
     <p>لو عملت تعديل على الكود ومتظهرش على الموقع، اضغط هنا عشان يتحدّث. ملحوظة: التحديث التلقائي من GitHub شغال لوحده لو Auto-Deploy مفعّل على Render.</p>
@@ -123,7 +136,27 @@
 <script src="assets/js/icons-inject.js"></script>
 <script src="assets/js/progress.js"></script>
 <script type="module">
-import { logout, getAccessToken, onAuthChange, isAdmin } from './assets/js/supabase-client.js';
+import { logout, getAccessToken, onAuthChange, isAdmin, setPassword } from './assets/js/supabase-client.js';
+
+// حفظ باسورد جديد (يخلي حساب جوجل يدخل بالإيميل/الباسورد كمان)
+document.getElementById('setPassBtn')?.addEventListener('click', async () => {
+  const p1 = document.getElementById('newPass').value;
+  const p2 = document.getElementById('newPass2').value;
+  const msg = document.getElementById('passMsg');
+  if (p1.length < 6) { msg.style.color = '#f87171'; msg.textContent = 'الباسورد لازم يكون 6 حروف على الأقل'; return; }
+  if (p1 !== p2) { msg.style.color = '#f87171'; msg.textContent = 'الباسوردين مش متطابقين'; return; }
+  msg.style.color = ''; msg.textContent = '⏳ جاري الحفظ...';
+  try {
+    await setPassword(p1);
+    msg.style.color = '#34d399';
+    msg.textContent = '✅ اتحفظ! دلوقتي تقدر تدخل بالإيميل والباسورد ده كمان.';
+    document.getElementById('newPass').value = '';
+    document.getElementById('newPass2').value = '';
+  } catch (e) {
+    msg.style.color = '#f87171';
+    msg.textContent = e.message || 'حصل خطأ، جرّب تاني';
+  }
+});
 
 // حالة الحساب
 onAuthChange((user) => {
