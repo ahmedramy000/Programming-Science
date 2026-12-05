@@ -96,17 +96,56 @@ function isAdmin(user) {
   return !!user && user.email === ADMIN_EMAIL;
 }
 
-// جلب بيانات البروفايل الحالي (grade_year, school_name, class_name, full_name)
+// جلب بيانات البروفايل الحالي (grade_year, school_name, class_name, full_name, role)
 async function getProfile() {
   const { data: { session } } = await supabase.auth.getSession();
   const uid = session?.user?.id;
   if (!uid) return null;
   try {
     const { data, error } = await supabase.from('profiles')
-      .select('full_name,grade_year,school_name,class_name').eq('id', uid).maybeSingle();
+      .select('full_name,grade_year,school_name,class_name,role').eq('id', uid).maybeSingle();
     if (error) return null;
     return data;
   } catch { return null; }
+}
+
+// الفصول اللي المدرّس الحالي مسؤول عنها (classes.teacher_id = المستخدم الحالي)
+async function getMyClasses() {
+  const { data: { session } } = await supabase.auth.getSession();
+  const uid = session?.user?.id;
+  if (!uid) return [];
+  try {
+    const { data, error } = await supabase.from('classes')
+      .select('grade_year,class_name').eq('teacher_id', uid);
+    if (error) return [];
+    return data || [];
+  } catch { return []; }
+}
+
+// طلاب فصل معيّن (بعد ما RLS تتأكد إن المستخدم الحالي فعلاً مدرّس الفصل ده)
+async function getStudentsOfClass(gradeYear, className) {
+  try {
+    const { data, error } = await supabase.from('profiles')
+      .select('id,full_name,grade_year,class_name')
+      .eq('grade_year', gradeYear).eq('class_name', className);
+    if (error) return [];
+    return data || [];
+  } catch { return []; }
+}
+
+// تقدّم (XP وغيره) لمجموعة طلاب دفعة واحدة — بيرجع Map من user_id لكائن XP
+async function getProgressFor(userIds) {
+  if (!userIds.length) return {};
+  try {
+    const { data, error } = await supabase.from('progress_items')
+      .select('user_id,value').eq('key', 'ps_progress_v1').in('user_id', userIds);
+    if (error) return {};
+    const out = {};
+    (data || []).forEach((r) => {
+      try { out[r.user_id] = JSON.parse(r.value); } catch { out[r.user_id] = null; }
+    });
+    return out;
+  } catch { return {}; }
 }
 
 // تحديث بيانات البروفايل (fields: أي من grade_year/school_name/class_name/full_name)
@@ -153,5 +192,6 @@ export {
   signup, login, loginGoogle, logout, setPassword,
   getAccessToken, saveProgress, getProgress,
   getProfile, updateProfile,
+  getMyClasses, getStudentsOfClass, getProgressFor,
   onAuthChange, isAdmin, supabase,
 };
