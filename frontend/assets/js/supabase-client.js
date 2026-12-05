@@ -188,10 +188,65 @@ async function getProgress() {
   } catch { return null; }
 }
 
+// ============================================================
+// طلبات انضمام المدرسين الخصوصيين (انترفيو أونلاين — مفيش حساب مطلوب للتقديم)
+// ============================================================
+const TEACHER_BUCKET = 'teacher-portfolios';
+
+// بيرفع كل الملفات تحت فولدر خاص بالطلب ده، وبيرجع مسارات الملفات
+async function uploadTeacherFiles(applicationId, files) {
+  const paths = [];
+  for (const file of files) {
+    const path = `${applicationId}/${Date.now()}-${file.name}`;
+    const { error } = await supabase.storage.from(TEACHER_BUCKET).upload(path, file);
+    if (!error) paths.push(path);
+  }
+  return paths;
+}
+
+// تقديم طلب جديد — fields: {full_name, email, phone, subjects, experience}, files: FileList/Array
+async function submitTeacherApplication(fields, files) {
+  const applicationId = crypto.randomUUID();
+  const portfolio_paths = files?.length ? await uploadTeacherFiles(applicationId, files) : [];
+  const { error } = await supabase.from('teacher_applications').insert({
+    id: applicationId, ...fields, portfolio_paths,
+  });
+  if (error) throw error;
+  return true;
+}
+
+// (للأدمن) كل الطلبات بحالة معيّنة، الأحدث الأول
+async function listTeacherApplications(status = 'pending') {
+  try {
+    const { data, error } = await supabase.from('teacher_applications')
+      .select('*').eq('status', status).order('created_at', { ascending: false });
+    if (error) return [];
+    return data || [];
+  } catch { return []; }
+}
+
+// (للأدمن) قبول/رفض طلب
+async function setTeacherApplicationStatus(id, status) {
+  try {
+    const { error } = await supabase.from('teacher_applications').update({ status }).eq('id', id);
+    return !error;
+  } catch { return false; }
+}
+
+// (للأدمن) رابط مؤقت لمعاينة ملف مرفوع (ساعة واحدة)
+async function getTeacherFileUrl(path) {
+  try {
+    const { data, error } = await supabase.storage.from(TEACHER_BUCKET).createSignedUrl(path, 3600);
+    if (error) return null;
+    return data?.signedUrl || null;
+  } catch { return null; }
+}
+
 export {
   signup, login, loginGoogle, logout, setPassword,
   getAccessToken, saveProgress, getProgress,
   getProfile, updateProfile,
   getMyClasses, getStudentsOfClass, getProgressFor,
+  submitTeacherApplication, listTeacherApplications, setTeacherApplicationStatus, getTeacherFileUrl,
   onAuthChange, isAdmin, supabase,
 };
