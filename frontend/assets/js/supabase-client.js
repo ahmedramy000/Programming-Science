@@ -96,6 +96,30 @@ function isAdmin(user) {
   return !!user && user.email === ADMIN_EMAIL;
 }
 
+// جلب بيانات البروفايل الحالي (grade_year, school_name, class_name, full_name)
+async function getProfile() {
+  const { data: { session } } = await supabase.auth.getSession();
+  const uid = session?.user?.id;
+  if (!uid) return null;
+  try {
+    const { data, error } = await supabase.from('profiles')
+      .select('full_name,grade_year,school_name,class_name').eq('id', uid).maybeSingle();
+    if (error) return null;
+    return data;
+  } catch { return null; }
+}
+
+// تحديث بيانات البروفايل (fields: أي من grade_year/school_name/class_name/full_name)
+async function updateProfile(fields) {
+  const { data: { session } } = await supabase.auth.getSession();
+  const uid = session?.user?.id;
+  if (!uid) return false;
+  try {
+    const { error } = await supabase.from('profiles').update(fields).eq('id', uid);
+    return !error;
+  } catch { return false; }
+}
+
 // حفظ التقدم في progress_items
 async function saveProgress(items) {
   const { data: { session } } = await supabase.auth.getSession();
@@ -128,5 +152,6 @@ async function getProgress() {
 export {
   signup, login, loginGoogle, logout, setPassword,
   getAccessToken, saveProgress, getProgress,
+  getProfile, updateProfile,
   onAuthChange, isAdmin, supabase,
 };
