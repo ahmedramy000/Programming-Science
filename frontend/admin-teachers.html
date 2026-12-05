@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>علوم البرمجة — طلبات المدرسين</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0b0c0f">
+<link rel="stylesheet" href="assets/css/index.css">
+<style>
+  .wrap{max-width:100%; margin:0 auto; padding:24px 18px 50px;}
+  @media (min-width:720px){ .wrap{max-width:760px; padding:44px 32px 70px;} }
+
+  .a-header{display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;}
+  .a-header h1{font-size:20px; margin:0;}
+  .a-header a{color:var(--muted); text-decoration:none; font-size:13px;}
+
+  .tabs{display:flex; gap:8px; margin-bottom:20px;}
+  .tabs button{
+    padding:7px 14px; border-radius:20px; border:1px solid var(--border); background:transparent;
+    color:var(--muted); font-size:12.5px; font-family:inherit; cursor:pointer;
+  }
+  .tabs button.active{background:var(--accent); color:#0a0f1a; border-color:var(--accent); font-weight:bold;}
+
+  .app-card{background:var(--panel); border:1px solid var(--border); border-radius:16px; padding:18px; margin-bottom:14px;}
+  .app-card h3{font-size:15px; margin:0 0 4px;}
+  .app-card .meta{font-size:12px; color:var(--muted); margin-bottom:10px;}
+  .app-card .row{font-size:13px; margin-bottom:6px; line-height:1.7;}
+  .app-card .row b{color:var(--muted); font-weight:normal; font-size:11.5px; display:block;}
+  .files{display:flex; flex-wrap:wrap; gap:8px; margin:10px 0;}
+  .files a{
+    font-size:11.5px; color:var(--accent); text-decoration:none; border:1px solid var(--border);
+    border-radius:8px; padding:6px 10px;
+  }
+  .actions{display:flex; gap:8px; margin-top:12px;}
+  .actions button{
+    flex:1; padding:10px; border:none; border-radius:10px; cursor:pointer; font-family:inherit; font-size:13px; font-weight:bold;
+  }
+  .approve{background:#34d399; color:#06281c;}
+  .reject{background:#f87171; color:#2a0a0a;}
+  .t-empty{color:var(--muted); font-size:13px; text-align:center; padding:50px 16px;}
+  .t-msg{color:var(--muted); font-size:14px; text-align:center; padding:60px 16px;}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="a-header">
+    <h1>📋 طلبات المدرسين الخصوصيين</h1>
+    <a href="interactive.html">→ الرئيسية</a>
+  </div>
+  <div class="tabs">
+    <button class="active" data-status="pending">قيد المراجعة</button>
+    <button data-status="approved">مقبولة</button>
+    <button data-status="rejected">مرفوضة</button>
+  </div>
+  <div id="content"><div class="t-msg">⏳ جاري التحميل...</div></div>
+</div>
+
+<script type="module">
+import { onAuthChange, isAdmin, listTeacherApplications, setTeacherApplicationStatus, getTeacherFileUrl } from './assets/js/supabase-client.js';
+
+const content = document.getElementById('content');
+let currentUser = null;
+let currentStatus = 'pending';
+
+function escapeHtml(s) {
+  return (s || '').replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+
+async function loadList() {
+  if (!currentUser || !isAdmin(currentUser)) {
+    content.innerHTML = '<div class="t-msg">الصفحة دي للأدمن بس.</div>';
+    return;
+  }
+  content.innerHTML = '<div class="t-msg">⏳ جاري التحميل...</div>';
+  const apps = await listTeacherApplications(currentStatus);
+  if (!apps.length) { content.innerHTML = '<div class="t-empty">مفيش طلبات هنا دلوقتي</div>'; return; }
+
+  let html = '';
+  for (const app of apps) {
+    const fileLinks = [];
+    for (const path of (app.portfolio_paths || [])) {
+      const url = await getTeacherFileUrl(path);
+      if (url) fileLinks.push(`<a href="${url}" target="_blank">📎 ${escapeHtml(path.split('/').pop())}</a>`);
+    }
+    html += `<div class="app-card" data-id="${app.id}">
+      <h3>${escapeHtml(app.full_name)}</h3>
+      <div class="meta">${escapeHtml(app.email)}${app.phone ? ' — ' + escapeHtml(app.phone) : ''}</div>
+      ${app.subjects ? `<div class="row"><b>المواد</b>${escapeHtml(app.subjects)}</div>` : ''}
+      ${app.experience ? `<div class="row"><b>الخبرة</b>${escapeHtml(app.experience)}</div>` : ''}
+      ${fileLinks.length ? `<div class="files">${fileLinks.join('')}</div>` : ''}
+      ${currentStatus === 'pending' ? `<div class="actions">
+        <button class="approve" data-action="approved">✔ قبول</button>
+        <button class="reject" data-action="rejected">✖ رفض</button>
+      </div>` : ''}
+    </div>`;
+  }
+  content.innerHTML = html;
+
+  content.querySelectorAll('.app-card').forEach((card) => {
+    card.querySelectorAll('button[data-action]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        const ok = await setTeacherApplicationStatus(card.dataset.id, btn.dataset.action);
+        if (ok) card.remove(); else btn.disabled = false;
+      });
+    });
+  });
+}
+
+document.querySelectorAll('.tabs button').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tabs button').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentStatus = btn.dataset.status;
+    loadList();
+  });
+});
+
+onAuthChange((user) => {
+  currentUser = user;
+  if (!user) { content.innerHTML = '<div class="t-msg">لازم تسجّل دخول كأدمن الأول.</div>'; return; }
+  loadList();
+});
+</script>
+
+<script src="assets/js/icons-inject.js"></script>
+</body>
+</html>

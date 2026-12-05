@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>علوم البرمجة — انضم كمدرّس خصوصي</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0b0c0f">
+<link rel="stylesheet" href="assets/css/index.css">
+<style>
+  .wrap{max-width:100%; margin:0 auto; padding:24px 18px 60px;}
+  @media (min-width:720px){ .wrap{max-width:560px; padding:48px 32px 70px;} }
+
+  h1{font-size:19px; margin:0 0 6px;}
+  .sub{font-size:13px; color:var(--muted); margin:0 0 26px; line-height:1.8;}
+
+  .field{margin-bottom:16px;}
+  .field label{display:block; font-size:12.5px; color:var(--muted); margin-bottom:6px;}
+  .field input, .field textarea{
+    width:100%; box-sizing:border-box; padding:11px 12px; border-radius:10px;
+    border:1px solid var(--border); background:#0b1322; color:var(--text);
+    font-size:14px; font-family:inherit; outline:none;
+  }
+  .field textarea{min-height:90px; resize:vertical;}
+  .field input[type="file"]{padding:9px;}
+  .hint{font-size:11.5px; color:var(--muted); margin-top:5px;}
+
+  .submit-btn{
+    width:100%; padding:13px; border:none; border-radius:12px; cursor:pointer;
+    background:linear-gradient(90deg,var(--accent2),var(--accent)); color:#0a0f1a;
+    font-weight:bold; font-size:14.5px; margin-top:6px;
+  }
+  .msg{font-size:13px; margin-top:12px; min-height:18px; line-height:1.7;}
+  .success{text-align:center; padding:40px 10px;}
+  .success .ic{font-size:40px; margin-bottom:12px;}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div id="formWrap">
+    <h1>🎓 انضم كمدرّس خصوصي معانا</h1>
+    <p class="sub">ده مش تسجيل حساب — ده طلب هيتراجع من الإدارة الأول. لو اتقبل، هيتعملك حساب وهيتبعتلك بياناته على الخاص.</p>
+
+    <form id="applyForm">
+      <div class="field">
+        <label>الاسم بالكامل</label>
+        <input type="text" id="fullName" required>
+      </div>
+      <div class="field">
+        <label>الإيميل</label>
+        <input type="email" id="email" required>
+      </div>
+      <div class="field">
+        <label>رقم الهاتف (اختياري)</label>
+        <input type="tel" id="phone">
+      </div>
+      <div class="field">
+        <label>المواد/الصفوف اللي بتدرّسها</label>
+        <input type="text" id="subjects" placeholder="مثال: ICT — أول وتاني ثانوي">
+      </div>
+      <div class="field">
+        <label>خبرتك باختصار</label>
+        <textarea id="experience" placeholder="سنين الخبرة، أماكن اشتغلت فيها، إنجازات الطلاب..."></textarea>
+      </div>
+      <div class="field">
+        <label>صور/ملفات تثبت خبرتك وشغلك (شهادات، لقطات شغل، إلخ)</label>
+        <input type="file" id="files" multiple accept="image/*,.pdf">
+        <div class="hint">تقدر ترفع أكتر من ملف مرة واحدة</div>
+      </div>
+      <button type="submit" class="submit-btn">إرسال الطلب</button>
+      <div class="msg" id="formMsg"></div>
+    </form>
+  </div>
+
+  <div id="successWrap" class="success" style="display:none;">
+    <div class="ic">✅</div>
+    <h1>تم إرسال طلبك</h1>
+    <p class="sub">هنراجعه ونرد عليك — لو اتقبلت هيتبعتلك حساب الدخول على نفس الإيميل أو رقم الهاتف اللي كتبته.</p>
+  </div>
+</div>
+
+<script type="module">
+import { submitTeacherApplication } from './assets/js/supabase-client.js';
+
+document.getElementById('applyForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const msg = document.getElementById('formMsg');
+  const fields = {
+    full_name: document.getElementById('fullName').value.trim(),
+    email: document.getElementById('email').value.trim(),
+    phone: document.getElementById('phone').value.trim() || null,
+    subjects: document.getElementById('subjects').value.trim() || null,
+    experience: document.getElementById('experience').value.trim() || null,
+  };
+  const files = document.getElementById('files').files;
+
+  msg.style.color = '';
+  msg.textContent = '⏳ جاري الإرسال...';
+  try {
+    await submitTeacherApplication(fields, files);
+    document.getElementById('formWrap').style.display = 'none';
+    document.getElementById('successWrap').style.display = 'block';
+  } catch (err) {
+    msg.style.color = '#f87171';
+    msg.textContent = err.message || 'حصل خطأ، جرّب تاني';
+  }
+});
+</script>
+
+</body>
+</html>
