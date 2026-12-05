@@ -49,6 +49,30 @@
 
   .sidebar{display:none;}
 
+  /* مودال استكمال البيانات (الصف/المدرسة/الفصل) لأي حساب لسه مادّهاش */
+  .onb-overlay{
+    display:none; position:fixed; inset:0; z-index:50; background:rgba(5,8,14,.72);
+    align-items:center; justify-content:center; padding:20px;
+  }
+  .onb-overlay.show{display:flex;}
+  .onb-card{
+    width:min(420px,100%); background:var(--panel); border:1px solid var(--border); border-radius:18px;
+    padding:26px 22px; box-shadow:0 20px 60px -20px rgba(0,0,0,.6);
+  }
+  .onb-card h3{margin:0 0 6px; font-size:18px;}
+  .onb-card p{margin:0 0 18px; font-size:13px; color:var(--muted); line-height:1.7;}
+  .onb-field{margin-bottom:12px;}
+  .onb-field label{display:block; font-size:12px; color:var(--muted); margin-bottom:5px;}
+  .onb-field select{
+    width:100%; box-sizing:border-box; padding:11px 12px; border-radius:10px;
+    border:1px solid var(--border); background:#0b1322; color:var(--text); font-size:14px; font-family:inherit;
+  }
+  .onb-save{
+    width:100%; margin-top:6px; padding:12px; border:none; border-radius:12px; cursor:pointer;
+    background:linear-gradient(90deg,var(--accent2),var(--accent)); color:#0a0f1a; font-weight:bold; font-size:14px;
+  }
+  .onb-msg{font-size:12.5px; margin-top:8px; min-height:16px;}
+
   /* تابلت وكمبيوتر: سايدبار ثابت على الجنب + استغلال العرض بدل عمود ضيق في النص */
   @media (min-width:1000px){
     .app-shell{display:flex; align-items:stretch; width:100%; gap:28px; padding-inline:clamp(24px,4vw,64px); min-height:100vh;}
@@ -173,10 +197,88 @@
   <a href="profile.html"><svg class="icon-svg" style="width:19px;height:19px"><use href="#ic-grad"/></svg><span>صفحتي</span></a>
 </div>
 
+<div class="onb-overlay" id="onbOverlay">
+  <div class="onb-card">
+    <h3>كمّل بياناتك 📋</h3>
+    <p>محتاجين نعرف صفك عشان نظبطلك المحتوى صح.</p>
+    <div class="onb-field">
+      <label>الصف</label>
+      <select id="onbGrade">
+        <option value="">اختر الصف</option>
+        <option value="الثالث الإعدادي">الثالث الإعدادي</option>
+        <option value="الأول الثانوي">الأول الثانوي</option>
+        <option value="الثاني بكالوريا">الثاني بكالوريا</option>
+      </select>
+    </div>
+    <div class="onb-field" id="onbSchoolField" style="display:none;">
+      <label>المدرسة</label>
+      <select id="onbSchool"><option value="">اختر المدرسة</option></select>
+    </div>
+    <div class="onb-field" id="onbClassField" style="display:none;">
+      <label>الفصل</label>
+      <select id="onbClass"><option value="">اختر الفصل</option></select>
+    </div>
+    <button class="onb-save" id="onbSave">حفظ ومتابعة</button>
+    <div class="onb-msg" id="onbMsg"></div>
+  </div>
+</div>
+
 <script src="assets/js/icons-inject.js"></script>
 <script src="assets/js/progress.js"></script>
 <script src="assets/js/index.js"></script>
 <script type="module" src="assets/js/account-sync.js"></script>
+<script type="module">
+import { onAuthChange, getProfile, updateProfile } from './assets/js/supabase-client.js';
+import { GRADES_WITH_SCHOOL, GRADES_WITH_CLASS, schoolNames, classesOf } from './assets/js/school-data.js';
+
+const overlay      = document.getElementById('onbOverlay');
+const gradeSel      = document.getElementById('onbGrade');
+const schoolField   = document.getElementById('onbSchoolField');
+const schoolSel     = document.getElementById('onbSchool');
+const classField    = document.getElementById('onbClassField');
+const classSel      = document.getElementById('onbClass');
+const saveBtn       = document.getElementById('onbSave');
+const msg           = document.getElementById('onbMsg');
+
+schoolSel.innerHTML = '<option value="">اختر المدرسة</option>' +
+  schoolNames().map(s => `<option value="${s}">${s}</option>`).join('');
+
+function renderOnbClass() {
+  classSel.innerHTML = '<option value="">اختر الفصل</option>';
+  if (GRADES_WITH_CLASS.includes(gradeSel.value)) {
+    classesOf(schoolSel.value).forEach((c) => {
+      const opt = document.createElement('option');
+      opt.value = c; opt.textContent = c;
+      classSel.appendChild(opt);
+    });
+    classField.style.display = 'block';
+  } else {
+    classField.style.display = 'none';
+  }
+  schoolField.style.display = GRADES_WITH_SCHOOL.includes(gradeSel.value) ? 'block' : 'none';
+}
+gradeSel.addEventListener('change', renderOnbClass);
+schoolSel.addEventListener('change', renderOnbClass);
+
+saveBtn.addEventListener('click', async () => {
+  if (!gradeSel.value) { msg.style.color = '#f87171'; msg.textContent = 'اختار صفك الأول'; return; }
+  msg.style.color = ''; msg.textContent = '⏳ جاري الحفظ...';
+  const ok = await updateProfile({
+    grade_year: gradeSel.value,
+    school_name: schoolSel.value || null,
+    class_name: classSel.value || null,
+  });
+  if (ok) { overlay.classList.remove('show'); }
+  else { msg.style.color = '#f87171'; msg.textContent = 'حصل خطأ، جرّب تاني'; }
+});
+
+// بيتشاف بس لو المستخدم داخل بالفعل وملفه مفيهوش صف متسجل (حساب قديم أو اتعمل بجوجل من غير الفورم الجديد)
+onAuthChange(async (user) => {
+  if (!user) return;
+  const profile = await getProfile();
+  if (profile && !profile.grade_year) overlay.classList.add('show');
+});
+</script>
 <script>
   if (window.PSProgress) {
     const p = PSProgress.load();

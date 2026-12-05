@@ -128,7 +128,9 @@
     </div>
     <div class="field" id="schoolField" style="display:none;">
       <label>school_name</label>
-      <input type="text" id="schoolName" value="مدرسة الجرايدة الثانوية المشتركة" readonly style="opacity:.8;">
+      <select id="schoolName">
+        <option value="">اختر المدرسة</option>
+      </select>
     </div>
     <div class="field" id="classField" style="display:none;">
       <label>class</label>
@@ -201,6 +203,7 @@ setInterval(draw, 55);
 
 <script type="module">
 import { signup, login, loginGoogle, onAuthChange } from './assets/js/supabase-client.js';
+import { GRADES_WITH_SCHOOL, GRADES_WITH_CLASS, schoolNames, classesOf } from './assets/js/school-data.js';
 
 const API_BASE = 'https://programming-science.onrender.com';
 const formErr  = document.getElementById('formErr');
@@ -222,30 +225,34 @@ const gradeField   = document.getElementById('gradeField');
 const schoolField  = document.getElementById('schoolField');
 const classField   = document.getElementById('classField');
 const gradeYearSel = document.getElementById('gradeYear');
+const schoolNameSel = document.getElementById('schoolName');
 const classNameSel = document.getElementById('className');
 const toggleMode   = document.getElementById('toggleMode');
 const backToLoginTop = document.getElementById('backToLoginTop');
 const goBtn        = document.getElementById('goBtn');
 const googleBtn    = document.getElementById('googleBtn');
 
-// الفصول (1/1 → 1/10) متظبطة للأول الثانوي بس؛ اسم المدرسة بيظهر للأول الثانوي والثاني بكالوريا (مفيش غير مدرسة واحدة حاليًا)؛ الثالث الإعدادي لسه من غير مدرسة ولا فصول
+schoolNameSel.innerHTML = '<option value="">اختر المدرسة</option>' +
+  schoolNames().map(s => `<option value="${s}">${s}</option>`).join('');
+
+// الفصول بتختلف حسب المدرسة المختارة؛ اسم المدرسة بيظهر بس للصفوف اللي ليها مدرسة متظبطة
 function renderClassOptions() {
   classNameSel.innerHTML = '<option value="">اختر الفصل</option>';
   const grade = gradeYearSel.value;
-  if (grade === 'الأول الثانوي') {
-    for (let i = 1; i <= 10; i++) {
+  if (GRADES_WITH_CLASS.includes(grade)) {
+    classesOf(schoolNameSel.value).forEach((c) => {
       const opt = document.createElement('option');
-      opt.value = '1/' + i;
-      opt.textContent = '1/' + i;
+      opt.value = c; opt.textContent = c;
       classNameSel.appendChild(opt);
-    }
+    });
     classField.style.display = 'block';
   } else {
     classField.style.display = 'none';
   }
-  schoolField.style.display = (grade === 'الأول الثانوي' || grade === 'الثاني بكالوريا') ? 'block' : 'none';
+  schoolField.style.display = GRADES_WITH_SCHOOL.includes(grade) ? 'block' : 'none';
 }
 gradeYearSel.addEventListener('change', renderClassOptions);
+schoolNameSel.addEventListener('change', renderClassOptions);
 
 function setSignupFieldsVisible(visible) {
   const d = visible ? 'block' : 'none';
