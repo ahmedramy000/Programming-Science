@@ -51,12 +51,12 @@
 
   /* تابلت وكمبيوتر: سايدبار ثابت على الجنب + استغلال العرض بدل عمود ضيق في النص */
   @media (min-width:1000px){
-    .app-shell{display:flex; align-items:flex-start; width:100%; gap:28px; padding-inline:clamp(24px,4vw,64px);}
+    .app-shell{display:flex; align-items:stretch; width:100%; gap:28px; padding-inline:clamp(24px,4vw,64px); min-height:100vh;}
 
     .sidebar{
-      display:flex; flex-direction:column; gap:3px; position:sticky; top:24px; margin-top:40px;
+      display:flex; flex-direction:column; gap:3px; position:sticky; top:0; align-self:stretch;
       width:230px; flex:none; background:var(--panel); border:1px solid var(--border);
-      border-radius:16px; padding:16px 12px;
+      border-radius:16px; padding:24px 12px; margin-block:16px;
     }
     .sidebar-brand{display:flex; align-items:center; justify-content:space-between; padding:6px 8px 14px; font-weight:bold; font-size:14px; border-bottom:1px solid var(--border); margin-bottom:8px;}
     .sidebar-nav a{
@@ -176,6 +176,7 @@
 <script src="assets/js/icons-inject.js"></script>
 <script src="assets/js/progress.js"></script>
 <script src="assets/js/index.js"></script>
+<script type="module" src="assets/js/account-sync.js"></script>
 <script>
   if (window.PSProgress) {
     const p = PSProgress.load();
