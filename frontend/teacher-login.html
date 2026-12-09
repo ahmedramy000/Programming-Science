@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>علوم البرمجة // دخول المدرسين</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#000000">
+<style>
+  :root{ --violet:#a855f7; --violet-dim:#3a1a5c; --bg:#07050c; }
+  *{box-sizing:border-box;}
+  html,body{height:100%; margin:0;}
+  body{
+    background:var(--bg); color:var(--violet);
+    font-family:"Courier New",ui-monospace,monospace;
+    display:flex; align-items:center; justify-content:center;
+    min-height:100%; overflow-x:hidden; overflow-y:auto;
+    padding:24px env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+  }
+  .panel{
+    width:min(360px,90vw); background:rgba(10,6,16,.85); border:1px solid var(--violet-dim);
+    border-radius:4px; padding:26px 24px 22px;
+    box-shadow:0 0 0 1px rgba(168,85,247,.08), 0 0 36px -6px rgba(168,85,247,.35);
+  }
+  .brand{font-size:18px; font-weight:bold; letter-spacing:1px; margin-bottom:4px; text-shadow:0 0 8px rgba(168,85,247,.6);}
+  .brand::before{content:"> "; opacity:.7;}
+  .sub{font-size:11px; color:#8b5cc7; margin-bottom:22px;}
+
+  .field{margin-bottom:14px;}
+  .field label{display:block; font-size:11px; color:#c084fc; margin-bottom:5px;}
+  .field label::before{content:"$ ";}
+  .field input{
+    width:100%; background:#0d0814; border:1px solid var(--violet-dim); border-radius:3px;
+    padding:10px 10px; color:var(--violet); font-family:inherit; font-size:13px; outline:none;
+  }
+  .field input:focus{border-color:var(--violet); box-shadow:0 0 8px -1px rgba(168,85,247,.5);}
+
+  .go{
+    width:100%; margin-top:6px; padding:11px; background:var(--violet); color:#0a0612;
+    border:none; border-radius:3px; font-weight:bold; font-family:inherit; font-size:13px;
+    cursor:pointer; letter-spacing:.5px;
+  }
+  .formerr{min-height:16px; font-size:11.5px; margin:8px 0; color:#f87171; line-height:1.7;}
+  .skip{display:block; text-align:center; margin-top:16px; font-size:11.5px; color:#8b5cc7; text-decoration:none;}
+</style>
+</head>
+<body>
+
+<div class="panel">
+  <div class="brand">علوم البرمجة — بوابة المدرسين</div>
+  <div class="sub">الدخول هنا بحساب المدرّس اللي الأدمن جهزهولك بس (مش بإيميلك الشخصي)</div>
+
+  <form id="teacherLoginForm">
+    <div class="field">
+      <label>teacher_id</label>
+      <input type="email" id="email" placeholder="name@programming.com" required>
+    </div>
+    <div class="field">
+      <label>password</label>
+      <input type="password" id="pass" required>
+    </div>
+    <div class="formerr" id="formErr"></div>
+    <button type="submit" class="go">[ دخول ]</button>
+  </form>
+  <a class="skip" href="index.html">مش مدرّس؟ ← دخول الطلاب</a>
+</div>
+
+<script type="module">
+import { login, onAuthChange } from './assets/js/supabase-client.js';
+
+const formErr = document.getElementById('formErr');
+
+onAuthChange((user) => {
+  if (user) location.replace('teacher.html');
+});
+
+document.getElementById('teacherLoginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('pass').value;
+  formErr.textContent = '⏳ جاري...';
+  try {
+    await login(email, password);
+  } catch (err) {
+    const msg = (err.message || '').toLowerCase();
+    if (/invalid login credentials/.test(msg)) formErr.textContent = 'الإيميل أو الباسورد غلط';
+    else if (/email not confirmed/.test(msg)) formErr.textContent = 'الحساب لسه مش مفعّل — كلّم الأدمن';
+    else formErr.textContent = err.message;
+  }
+});
+</script>
+
+</body>
+</html>
