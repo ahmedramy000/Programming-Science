@@ -40,6 +40,16 @@
   }
   .approve{background:#34d399; color:#06281c;}
   .reject{background:#f87171; color:#2a0a0a;}
+  .convert{margin-top:12px; padding-top:12px; border-top:1px solid var(--border);}
+  .convert input{
+    width:100%; box-sizing:border-box; padding:9px 10px; border-radius:8px; border:1px solid var(--border);
+    background:#0b1322; color:var(--text); font-size:12.5px; margin-bottom:8px;
+  }
+  .convert button{
+    width:100%; padding:9px; border:none; border-radius:8px; cursor:pointer; font-size:12.5px; font-weight:bold;
+    background:var(--accent); color:#0a0f1a;
+  }
+  .convert-msg{font-size:12px; margin-top:8px; line-height:1.7;}
   .t-empty{color:var(--muted); font-size:13px; text-align:center; padding:50px 16px;}
   .t-msg{color:var(--muted); font-size:14px; text-align:center; padding:60px 16px;}
 </style>
@@ -60,8 +70,9 @@
 </div>
 
 <script type="module">
-import { onAuthChange, isAdmin, listTeacherApplications, setTeacherApplicationStatus, getTeacherFileUrl } from './assets/js/supabase-client.js';
+import { onAuthChange, isAdmin, listTeacherApplications, setTeacherApplicationStatus, getTeacherFileUrl, getAccessToken } from './assets/js/supabase-client.js';
 
+const API_BASE = 'https://programming-science.onrender.com';
 const content = document.getElementById('content');
 let currentUser = null;
 let currentStatus = 'pending';
@@ -96,6 +107,11 @@ async function loadList() {
         <button class="approve" data-action="approved">✔ قبول</button>
         <button class="reject" data-action="rejected">✖ رفض</button>
       </div>` : ''}
+      ${currentStatus === 'approved' ? `<div class="convert">
+        <input type="text" class="classesInput" placeholder="الفصول (مفصولة بفاصلة): 1/4, 1/5">
+        <button class="convert-btn">🔑 تحويل لحساب فعلي</button>
+        <div class="convert-msg"></div>
+      </div>` : ''}
     </div>`;
   }
   content.innerHTML = html;
@@ -107,6 +123,35 @@ async function loadList() {
         const ok = await setTeacherApplicationStatus(card.dataset.id, btn.dataset.action);
         if (ok) card.remove(); else btn.disabled = false;
       });
+    });
+
+    const convertBtn = card.querySelector('.convert-btn');
+    convertBtn?.addEventListener('click', async () => {
+      const msg = card.querySelector('.convert-msg');
+      const classesRaw = card.querySelector('.classesInput').value;
+      const classes = classesRaw.split(',').map((c) => c.trim()).filter(Boolean);
+      const email = card.querySelector('.meta').textContent.split(' — ')[0];
+      const fullName = card.querySelector('h3').textContent;
+      const password = Math.random().toString(36).slice(-6) + Math.random().toString(36).slice(-4).toUpperCase();
+
+      convertBtn.disabled = true;
+      msg.style.color = ''; msg.textContent = '⏳ جاري إنشاء الحساب...';
+      try {
+        const token = await getAccessToken();
+        const r = await fetch(API_BASE + '/api/admin/create-teacher', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+          body: JSON.stringify({ email, password, full_name: fullName, classes }),
+        });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.error || 'حصل خطأ');
+        msg.style.color = '#34d399';
+        msg.innerHTML = `✅ اتعمل الحساب — ابعتلها الإيميل والباسورد دول على الخاص:<br><b>${data.email}</b> / <b>${data.password}</b>`;
+      } catch (e) {
+        msg.style.color = '#f87171';
+        msg.textContent = e.message;
+        convertBtn.disabled = false;
+      }
     });
   });
 }

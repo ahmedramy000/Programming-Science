@@ -104,6 +104,24 @@
   </div>
 
   <div class="pcard">
+    <h3>📋 بياناتي الدراسية</h3>
+    <p>غيّر صفك أو مدرستك أو فصلك لو مسجل غلط.</p>
+    <select id="editGrade" style="width:100%; box-sizing:border-box; padding:11px 12px; border-radius:10px; border:1px solid var(--border); background:#0b1322; color:var(--text); font-size:14px; margin-bottom:8px;">
+      <option value="">اختر الصف</option>
+    </select>
+    <select id="editSchool" style="width:100%; box-sizing:border-box; padding:11px 12px; border-radius:10px; border:1px solid var(--border); background:#0b1322; color:var(--text); font-size:14px; margin-bottom:8px; display:none;">
+      <option value="">اختر المدرسة</option>
+    </select>
+    <select id="editClass" style="width:100%; box-sizing:border-box; padding:11px 12px; border-radius:10px; border:1px solid var(--border); background:#0b1322; color:var(--text); font-size:14px; margin-bottom:10px; display:none;">
+      <option value="">اختر الفصل</option>
+    </select>
+    <button id="saveGradeBtn" class="dl-btn" style="width:100%; justify-content:center; cursor:pointer; border:none; font-family:inherit;">
+      <div class="t">حفظ</div>
+    </button>
+    <div id="gradeMsg" style="font-size:12.5px; margin-top:8px; min-height:16px;"></div>
+  </div>
+
+  <div class="pcard">
     <h3>🔑 تأمين الحساب بباسورد</h3>
     <p>لو داخل بجوجل، حط باسورد هنا عشان تقدر تدخل بالإيميل والباسورد كمان من غير ما تدوس زرار جوجل.</p>
     <input type="password" id="newPass" placeholder="باسورد جديد (6 حروف فأكتر)"
@@ -137,7 +155,8 @@
 <script src="assets/js/progress.js"></script>
 <script type="module" src="assets/js/account-sync.js"></script>
 <script type="module">
-import { logout, getAccessToken, onAuthChange, isAdmin, setPassword } from './assets/js/supabase-client.js';
+import { logout, getAccessToken, onAuthChange, isAdmin, setPassword, getProfile, updateProfile } from './assets/js/supabase-client.js';
+import { GRADES, GRADES_WITH_SCHOOL, GRADES_WITH_CLASS, schoolNames, classesOf } from './assets/js/school-data.js';
 
 // حفظ باسورد جديد (يخلي حساب جوجل يدخل بالإيميل/الباسورد كمان)
 document.getElementById('setPassBtn')?.addEventListener('click', async () => {
@@ -157,6 +176,52 @@ document.getElementById('setPassBtn')?.addEventListener('click', async () => {
     msg.style.color = '#f87171';
     msg.textContent = e.message || 'حصل خطأ، جرّب تاني';
   }
+});
+
+// تعديل الصف/المدرسة/الفصل
+const editGrade = document.getElementById('editGrade');
+const editSchool = document.getElementById('editSchool');
+const editClass = document.getElementById('editClass');
+GRADES.forEach((g) => editGrade.insertAdjacentHTML('beforeend', `<option value="${g}">${g}</option>`));
+editSchool.innerHTML = '<option value="">اختر المدرسة</option>' +
+  schoolNames().map((s) => `<option value="${s}">${s}</option>`).join('');
+
+function renderEditVisibility() {
+  const grade = editGrade.value;
+  editSchool.style.display = GRADES_WITH_SCHOOL.includes(grade) ? 'block' : 'none';
+  if (GRADES_WITH_CLASS.includes(grade)) {
+    const current = editClass.value;
+    editClass.innerHTML = '<option value="">اختر الفصل</option>' +
+      classesOf(editSchool.value).map((c) => `<option value="${c}">${c}</option>`).join('');
+    if ([...editClass.options].some((o) => o.value === current)) editClass.value = current;
+    editClass.style.display = 'block';
+  } else {
+    editClass.style.display = 'none';
+  }
+}
+editGrade.addEventListener('change', renderEditVisibility);
+editSchool.addEventListener('change', renderEditVisibility);
+
+getProfile().then((p) => {
+  if (!p) return;
+  if (p.grade_year) editGrade.value = p.grade_year;
+  renderEditVisibility();
+  if (p.school_name) editSchool.value = p.school_name;
+  renderEditVisibility();
+  if (p.class_name) editClass.value = p.class_name;
+});
+
+document.getElementById('saveGradeBtn').addEventListener('click', async () => {
+  const gradeMsg = document.getElementById('gradeMsg');
+  if (!editGrade.value) { gradeMsg.style.color = '#f87171'; gradeMsg.textContent = 'اختار صفك الأول'; return; }
+  gradeMsg.style.color = ''; gradeMsg.textContent = '⏳ جاري الحفظ...';
+  const ok = await updateProfile({
+    grade_year: editGrade.value,
+    school_name: editSchool.value || null,
+    class_name: editClass.value || null,
+  });
+  gradeMsg.style.color = ok ? '#34d399' : '#f87171';
+  gradeMsg.textContent = ok ? '✅ اتحفظ' : 'حصل خطأ، جرّب تاني';
 });
 
 // حالة الحساب

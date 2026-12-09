@@ -142,6 +142,7 @@
       <label>password</label>
       <input type="password" id="pass" autocomplete="current-password" placeholder="••••••••" required>
     </div>
+    <a class="skip" href="#" id="forgotPassLink" style="display:block; text-align:left; margin:-6px 0 12px; font-size:11px;">نسيت الباسورد؟</a>
     <div class="formerr" id="formErr"></div>
     <button type="submit" class="go" id="goBtn">[ دخول ]</button>
     <a class="skip" href="#" id="backToLoginTop" style="display:none; margin-top:10px;">← ارجع لتسجيل الدخول</a>
@@ -202,7 +203,7 @@ setInterval(draw, 55);
 </script>
 
 <script type="module">
-import { signup, login, loginGoogle, onAuthChange } from './assets/js/supabase-client.js';
+import { signup, login, loginGoogle, sendPasswordReset, onAuthChange } from './assets/js/supabase-client.js';
 import { GRADES_WITH_SCHOOL, GRADES_WITH_CLASS, schoolNames, classesOf } from './assets/js/school-data.js';
 
 const API_BASE = 'https://programming-science.onrender.com';
@@ -328,6 +329,23 @@ googleBtn && googleBtn.addEventListener('click', async () => {
     await loginGoogle();
   } catch(e) {
     formErr.textContent = e.message;
+  }
+});
+
+// نسيت الباسورد
+document.getElementById('forgotPassLink').addEventListener('click', async (e) => {
+  e.preventDefault();
+  const email = document.getElementById('email').value.trim();
+  if (!email) { formErr.textContent = 'اكتب إيميلك فوق الأول وبعدين دوس هنا'; return; }
+  formErr.style.color = '';
+  formErr.textContent = '⏳ جاري الإرسال...';
+  try {
+    await sendPasswordReset(email);
+    formErr.style.color = 'var(--green)';
+    formErr.textContent = '✅ بعتنالك رابط استرجاع الباسورد على إيميلك';
+  } catch (err) {
+    formErr.style.color = '';
+    formErr.textContent = err.message || 'حصل خطأ، جرّب تاني';
   }
 });
 

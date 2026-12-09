@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>علوم البرمجة — لوحة الأدمن</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#0b0c0f">
+<link rel="stylesheet" href="assets/css/index.css">
+<style>
+  .wrap{max-width:100%; margin:0 auto; padding:24px 18px 50px;}
+  @media (min-width:720px){ .wrap{max-width:720px; padding:44px 32px 70px;} }
+
+  .a-header{display:flex; align-items:center; justify-content:space-between; margin-bottom:24px;}
+  .a-header h1{font-size:20px; margin:0;}
+  .a-header a{color:var(--muted); text-decoration:none; font-size:13px;}
+
+  .card{background:var(--panel); border:1px solid var(--border); border-radius:16px; padding:18px; margin-bottom:16px;}
+  .card h3{font-size:15px; margin:0 0 10px;}
+  .card input, .card select{
+    width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px;
+    border:1px solid var(--border); background:#0b1322; color:var(--text); font-size:13.5px; margin-bottom:8px;
+  }
+  .card button{
+    width:100%; padding:11px; border:none; border-radius:10px; cursor:pointer; font-weight:bold; font-size:13.5px;
+    background:linear-gradient(90deg,var(--accent2),var(--accent)); color:#0a0f1a; margin-top:2px;
+  }
+  .msg{font-size:12.5px; margin-top:8px; min-height:16px;}
+  .classes-table{width:100%; border-collapse:collapse; font-size:13px;}
+  .classes-table th, .classes-table td{padding:7px 6px; text-align:right; border-bottom:1px solid var(--border);}
+  .classes-table th{color:var(--muted); font-weight:normal; font-size:11.5px;}
+  .t-msg{color:var(--muted); font-size:14px; text-align:center; padding:60px 16px;}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="a-header">
+    <h1>🛠️ لوحة الأدمن</h1>
+    <a href="interactive.html">→ الرئيسية</a>
+  </div>
+  <div id="guard"></div>
+
+  <div id="adminContent" style="display:none;">
+    <div class="card">
+      <h3>👩‍🏫 ترقية مستخدم لمدرّس</h3>
+      <input type="email" id="teacherEmail" placeholder="إيميل المستخدم (اللي عمل حساب بيه)">
+      <input type="text" id="teacherClasses" placeholder="الفصول (مفصولة بفاصلة): 1/1, 1/2, 1/3">
+      <button id="promoteBtn">ترقية وتعيين الفصول</button>
+      <div class="msg" id="promoteMsg"></div>
+    </div>
+
+    <div class="card">
+      <h3>🔁 تغيير دور مستخدم</h3>
+      <input type="email" id="roleEmail" placeholder="إيميل المستخدم">
+      <select id="roleSelect">
+        <option value="student">طالب</option>
+        <option value="teacher">مدرّس</option>
+        <option value="admin">أدمن</option>
+      </select>
+      <button id="roleBtn">حفظ الدور</button>
+      <div class="msg" id="roleMsg"></div>
+    </div>
+
+    <div class="card">
+      <h3>➕ إضافة فصل جديد</h3>
+      <input type="text" id="newSchool" placeholder="اسم المدرسة" value="مدرسة الجرايدة الثانوية المشتركة">
+      <input type="text" id="newGrade" placeholder="الصف (مثال: الأول الثانوي)" value="الأول الثانوي">
+      <input type="text" id="newClass" placeholder="الفصل (مثال: 1/11)">
+      <button id="addClassBtn">إضافة</button>
+      <div class="msg" id="classMsg"></div>
+    </div>
+
+    <div class="card">
+      <h3>📚 كل الفصول الحالية</h3>
+      <div id="classesList">⏳ جاري التحميل...</div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { onAuthChange, isAdmin, adminSetTeacher, adminSetRole, adminAddClass, adminListClasses } from './assets/js/supabase-client.js';
+
+const guard = document.getElementById('guard');
+const content = document.getElementById('adminContent');
+
+async function loadClassesTable() {
+  const list = document.getElementById('classesList');
+  const rows = await adminListClasses();
+  if (!rows.length) { list.innerHTML = '<div class="msg">مفيش فصول مسجلة لسه</div>'; return; }
+  list.innerHTML = `<table class="classes-table">
+    <tr><th>الصف</th><th>الفصل</th><th>المدرّس</th></tr>
+    ${rows.map((r) => `<tr><td>${r.grade_year}</td><td>${r.class_name}</td><td>${r.teacher_email || '—'}</td></tr>`).join('')}
+  </table>`;
+}
+
+document.getElementById('promoteBtn').addEventListener('click', async () => {
+  const msg = document.getElementById('promoteMsg');
+  const email = document.getElementById('teacherEmail').value.trim();
+  const classes = document.getElementById('teacherClasses').value.split(',').map((c) => c.trim()).filter(Boolean);
+  if (!email) { msg.style.color = '#f87171'; msg.textContent = 'اكتب الإيميل'; return; }
+  msg.style.color = ''; msg.textContent = '⏳ جاري...';
+  try {
+    await adminSetTeacher(email, classes);
+    msg.style.color = '#34d399'; msg.textContent = '✅ اتعمل';
+    loadClassesTable();
+  } catch (e) { msg.style.color = '#f87171'; msg.textContent = e.message; }
+});
+
+document.getElementById('roleBtn').addEventListener('click', async () => {
+  const msg = document.getElementById('roleMsg');
+  const email = document.getElementById('roleEmail').value.trim();
+  const role = document.getElementById('roleSelect').value;
+  if (!email) { msg.style.color = '#f87171'; msg.textContent = 'اكتب الإيميل'; return; }
+  msg.style.color = ''; msg.textContent = '⏳ جاري...';
+  try {
+    await adminSetRole(email, role);
+    msg.style.color = '#34d399'; msg.textContent = '✅ اتعمل';
+  } catch (e) { msg.style.color = '#f87171'; msg.textContent = e.message; }
+});
+
+document.getElementById('addClassBtn').addEventListener('click', async () => {
+  const msg = document.getElementById('classMsg');
+  const school = document.getElementById('newSchool').value.trim();
+  const grade = document.getElementById('newGrade').value.trim();
+  const className = document.getElementById('newClass').value.trim();
+  if (!school || !grade || !className) { msg.style.color = '#f87171'; msg.textContent = 'املا الحقول كلها'; return; }
+  msg.style.color = ''; msg.textContent = '⏳ جاري...';
+  try {
+    await adminAddClass(school, grade, className);
+    msg.style.color = '#34d399'; msg.textContent = '✅ اتضاف';
+    document.getElementById('newClass').value = '';
+    loadClassesTable();
+  } catch (e) { msg.style.color = '#f87171'; msg.textContent = e.message; }
+});
+
+onAuthChange((user) => {
+  if (!user || !isAdmin(user)) {
+    guard.innerHTML = '<div class="t-msg">الصفحة دي للأدمن بس.</div>';
+    content.style.display = 'none';
+    return;
+  }
+  guard.innerHTML = '';
+  content.style.display = 'block';
+  loadClassesTable();
+});
+</script>
+
+<script src="assets/js/icons-inject.js"></script>
+</body>
+</html>
