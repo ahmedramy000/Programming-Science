@@ -189,6 +189,43 @@ async function getProgress() {
 }
 
 // ============================================================
+// نسيان الباسورد
+// ============================================================
+async function sendPasswordReset(email) {
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: location.origin + '/reset-password.html',
+  });
+  if (error) throw error;
+  return true;
+}
+
+// ============================================================
+// دوال الأدمن (RPC — كل واحدة بتتأكد بنفسها في السيرفر إن المستخدم أدمن فعلاً)
+// ============================================================
+async function adminSetTeacher(email, classes) {
+  const { error } = await supabase.rpc('admin_set_teacher', { p_email: email, p_classes: classes });
+  if (error) throw error;
+  return true;
+}
+async function adminSetRole(email, role) {
+  const { error } = await supabase.rpc('admin_set_role', { p_email: email, p_role: role });
+  if (error) throw error;
+  return true;
+}
+async function adminAddClass(school, grade, className) {
+  const { error } = await supabase.rpc('admin_add_class', { p_school: school, p_grade: grade, p_class: className });
+  if (error) throw error;
+  return true;
+}
+async function adminListClasses() {
+  try {
+    const { data, error } = await supabase.rpc('admin_list_classes');
+    if (error) return [];
+    return data || [];
+  } catch { return []; }
+}
+
+// ============================================================
 // طلبات انضمام المدرسين الخصوصيين (انترفيو أونلاين — مفيش حساب مطلوب للتقديم)
 // ============================================================
 const TEACHER_BUCKET = 'teacher-portfolios';
@@ -243,10 +280,11 @@ async function getTeacherFileUrl(path) {
 }
 
 export {
-  signup, login, loginGoogle, logout, setPassword,
+  signup, login, loginGoogle, logout, setPassword, sendPasswordReset,
   getAccessToken, saveProgress, getProgress,
   getProfile, updateProfile,
   getMyClasses, getStudentsOfClass, getProgressFor,
   submitTeacherApplication, listTeacherApplications, setTeacherApplicationStatus, getTeacherFileUrl,
+  adminSetTeacher, adminSetRole, adminAddClass, adminListClasses,
   onAuthChange, isAdmin, supabase,
 };
