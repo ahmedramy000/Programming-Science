@@ -21,6 +21,12 @@ const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY ||
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNrZGd0bmlpbGN0a3h1Y2x1amRyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5OTUwMjIsImV4cCI6MjExMTU3MTAyMn0.B-oIxWxGvZ4AdmCENVtfsqHBRyWjFHOEU0FrvbbljNI';
 const supabaseAuth = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+// عميل بصلاحيات كاملة (service_role) — بيتستخدم بس في نقاط الأدمن المحمية، وبيتخطى RLS
+// لازم تحط SUPABASE_SERVICE_KEY في متغيرات البيئة على Render (من Supabase → Settings → API)
+const supabaseAdmin = process.env.SUPABASE_SERVICE_KEY
+  ? createClient(SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY)
+  : null;
+
 const app = express();
 app.set('trust proxy', 1); // Render/Vercel: IP المستخدم الحقيقي بدل IP البروكسي
 const PORT = process.env.PORT || 4000;
@@ -150,6 +156,34 @@ app.post('/api/admin/redeploy', requireAuth, async (req, res) => {
     message: allOk ? 'اتبعت طلب التحديث لـ Render وVercel. الموقع هيتحدّث خلال دقايق.' : summary,
     error: allOk ? undefined : summary,
   });
+});
+
+// بيحوّل طلب مدرّس خصوصي مقبول لحساب فعلي بإيميل وباسورد، ويربطه بفصوله
+app.post('/api/admin/create-teacher', requireAuth, async (req, res) => {
+  if (!isAdminUser(req.userEmail)) return res.status(403).json({ error: 'مش مسموح' });
+  if (!supabaseAdmin) return res.status(500).json({ error: 'SUPABASE_SERVICE_KEY مش متظبط على Render' });
+
+  const { email, password, full_name, classes } = req.body || {};
+  if (!email || !password) return res.status(400).json({ error: 'الإيميل والباسورد مطلوبين' });
+
+  try {
+    const { data: created, error: createErr } = await supabaseAdmin.auth.admin.createUser({
+      email, password, email_confirm: true, user_metadata: { full_name: full_name || email },
+    });
+    if (createErr) return res.status(400).json({ error: createErr.message });
+    const uid = created.user.id;
+
+    await supabaseAdmin.from('profiles').upsert({ id: uid, full_name: full_name || email, role: 'teacher' });
+
+    if (Array.isArray(classes) && classes.length) {
+      await supabaseAdmin.from('classes').update({ teacher_id: uid }).in('class_name', classes);
+    }
+
+    res.json({ ok: true, user_id: uid, email, password });
+  } catch (e) {
+    console.error('[create-teacher]', e.message);
+    res.status(500).json({ error: 'حصل خطأ غير متوقع' });
+  }
 });
 
 // ============================================
