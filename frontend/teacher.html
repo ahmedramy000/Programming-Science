@@ -28,6 +28,43 @@
 
   .t-empty{color:var(--muted); font-size:13px; text-align:center; padding:40px 16px;}
   .t-msg{color:var(--muted); font-size:14px; text-align:center; padding:60px 16px;}
+
+  .t-profile{background:var(--panel); border:1px solid var(--border); border-radius:16px; padding:18px; margin-bottom:16px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;}
+  .t-profile .name{font-size:14.5px; font-weight:bold;}
+  .t-profile .sub{font-size:12px; color:var(--muted); margin-top:2px;}
+  .t-profile button{
+    padding:9px 16px; border:none; border-radius:10px; cursor:pointer; font-size:12.5px; font-weight:bold;
+    background:#2a1418; color:#f87171;
+  }
+
+  .t-pwcard{background:var(--panel); border:1px solid var(--border); border-radius:16px; padding:18px; margin-top:16px;}
+  .t-pwcard h3{font-size:14.5px; margin:0 0 10px;}
+  .t-pwcard input{
+    width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; border:1px solid var(--border);
+    background:#0b1322; color:var(--text); font-size:13.5px; margin-bottom:8px;
+  }
+  .t-pwcard button{
+    width:100%; padding:10px; border:none; border-radius:10px; cursor:pointer; font-weight:bold; font-size:13px;
+    background:linear-gradient(90deg,var(--accent2),var(--accent)); color:#0a0f1a;
+  }
+
+  .pw-overlay{
+    display:none; position:fixed; inset:0; z-index:50; background:rgba(5,8,14,.85);
+    align-items:center; justify-content:center; padding:20px;
+  }
+  .pw-overlay.show{display:flex;}
+  .pw-card{width:min(360px,100%); background:var(--panel); border:1px solid var(--border); border-radius:18px; padding:24px 20px;}
+  .pw-card h3{margin:0 0 6px; font-size:16px;}
+  .pw-card p{margin:0 0 16px; font-size:12.5px; color:var(--muted); line-height:1.7;}
+  .pw-card input{
+    width:100%; box-sizing:border-box; padding:11px 12px; border-radius:10px;
+    border:1px solid var(--border); background:#0b1322; color:var(--text); font-size:14px; margin-bottom:10px;
+  }
+  .pw-card button{
+    width:100%; padding:12px; border:none; border-radius:12px; cursor:pointer;
+    background:linear-gradient(90deg,var(--accent2),var(--accent)); color:#0a0f1a; font-weight:bold; font-size:14px;
+  }
+  .pw-msg{font-size:12.5px; margin-top:8px; min-height:16px;}
 </style>
 </head>
 <body>
@@ -35,22 +72,92 @@
 <div class="wrap">
   <div class="t-header">
     <h1>👩‍🏫 لوحة المدرّس</h1>
-    <a href="interactive.html">→ الرئيسية</a>
   </div>
+  <div id="profileCard"></div>
   <div id="content"><div class="t-msg">⏳ جاري التحميل...</div></div>
+  <div id="pwChangeCard"></div>
+</div>
+
+<div class="pw-overlay" id="pwOverlay">
+  <div class="pw-card">
+    <h3>🔑 غيّر باسوردك</h3>
+    <p>ده أول دخول ليك — لازم تحط باسورد جديد خاص بيك قبل ما تكمل.</p>
+    <input type="password" id="pwNew" placeholder="باسورد جديد (6 حروف فأكتر)">
+    <input type="password" id="pwNew2" placeholder="أكد الباسورد">
+    <button id="pwSaveBtn">حفظ ومتابعة</button>
+    <div class="pw-msg" id="pwMsg"></div>
+  </div>
 </div>
 
 <script type="module">
-import { onAuthChange, getProfile, isAdmin, getMyClasses, getStudentsOfClass, getProgressFor } from './assets/js/supabase-client.js';
+import { onAuthChange, getProfile, isAdmin, getMyClasses, getStudentsOfClass, getProgressFor, setPassword, updateProfile, logout } from './assets/js/supabase-client.js';
 
 const content = document.getElementById('content');
+const pwOverlay = document.getElementById('pwOverlay');
+const profileCard = document.getElementById('profileCard');
+const pwChangeCard = document.getElementById('pwChangeCard');
+
+function renderProfileCard(user, profile) {
+  profileCard.innerHTML = `<div class="t-profile">
+    <div>
+      <div class="name">${escapeHtml(profile?.full_name || user.email)}</div>
+      <div class="sub">${escapeHtml(user.email)}</div>
+    </div>
+    <button id="teacherLogoutBtn">تسجيل خروج</button>
+  </div>`;
+  document.getElementById('teacherLogoutBtn').addEventListener('click', async () => {
+    await logout();
+    location.href = 'teacher-login.html';
+  });
+}
+
+function renderPwChangeCard() {
+  pwChangeCard.innerHTML = `<div class="t-pwcard">
+    <h3>🔑 تغيير الباسورد</h3>
+    <input type="password" id="chPass1" placeholder="باسورد جديد">
+    <input type="password" id="chPass2" placeholder="أكد الباسورد">
+    <button id="chPassBtn">حفظ</button>
+    <div class="pw-msg" id="chPassMsg"></div>
+  </div>`;
+  document.getElementById('chPassBtn').addEventListener('click', async () => {
+    const p1 = document.getElementById('chPass1').value;
+    const p2 = document.getElementById('chPass2').value;
+    const msg = document.getElementById('chPassMsg');
+    if (p1.length < 6) { msg.style.color = '#f87171'; msg.textContent = 'الباسورد لازم يكون 6 حروف على الأقل'; return; }
+    if (p1 !== p2) { msg.style.color = '#f87171'; msg.textContent = 'الباسوردين مش متطابقين'; return; }
+    msg.style.color = ''; msg.textContent = '⏳ جاري الحفظ...';
+    try {
+      await setPassword(p1);
+      msg.style.color = '#34d399'; msg.textContent = '✅ اتغيّر الباسورد';
+      document.getElementById('chPass1').value = ''; document.getElementById('chPass2').value = '';
+    } catch (e) { msg.style.color = '#f87171'; msg.textContent = e.message || 'حصل خطأ'; }
+  });
+}
+
+document.getElementById('pwSaveBtn').addEventListener('click', async () => {
+  const p1 = document.getElementById('pwNew').value;
+  const p2 = document.getElementById('pwNew2').value;
+  const msg = document.getElementById('pwMsg');
+  if (p1.length < 6) { msg.style.color = '#f87171'; msg.textContent = 'الباسورد لازم يكون 6 حروف على الأقل'; return; }
+  if (p1 !== p2) { msg.style.color = '#f87171'; msg.textContent = 'الباسوردين مش متطابقين'; return; }
+  msg.style.color = ''; msg.textContent = '⏳ جاري الحفظ...';
+  try {
+    await setPassword(p1);
+    await updateProfile({ must_change_password: false });
+    pwOverlay.classList.remove('show');
+  } catch (e) {
+    msg.style.color = '#f87171';
+    msg.textContent = e.message || 'حصل خطأ، جرّب تاني';
+  }
+});
 
 function escapeHtml(s) {
   return (s || '').replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 }
 
 async function render(user) {
-  if (!user) { content.innerHTML = '<div class="t-msg">لازم تسجّل دخول الأول. <a href="index.html">سجّل دخول</a></div>'; return; }
+  profileCard.innerHTML = ''; pwChangeCard.innerHTML = '';
+  if (!user) { content.innerHTML = '<div class="t-msg">لازم تسجّل دخول الأول. <a href="teacher-login.html">سجّل دخول</a></div>'; return; }
 
   const profile = await getProfile();
   const allowed = isAdmin(user) || profile?.role === 'teacher';
@@ -58,6 +165,16 @@ async function render(user) {
     content.innerHTML = '<div class="t-msg">الصفحة دي للمدرسين بس. لو إنت مدرّس وتظن إنها غلطة، كلّم الأدمن.</div>';
     return;
   }
+
+  renderProfileCard(user, profile);
+
+  if (profile?.must_change_password) {
+    pwOverlay.classList.add('show');
+    content.innerHTML = '<div class="t-msg">غيّر باسوردك الأول عشان تكمل</div>';
+    return;
+  }
+
+  renderPwChangeCard();
 
   const classes = await getMyClasses();
   if (!classes.length) {
