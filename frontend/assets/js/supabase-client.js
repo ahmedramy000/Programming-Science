@@ -103,7 +103,7 @@ async function getProfile() {
   if (!uid) return null;
   try {
     const { data, error } = await supabase.from('profiles')
-      .select('full_name,grade_year,school_name,class_name,role').eq('id', uid).maybeSingle();
+      .select('full_name,grade_year,school_name,class_name,role,must_change_password').eq('id', uid).maybeSingle();
     if (error) return null;
     return data;
   } catch { return null; }
@@ -131,6 +131,20 @@ async function getStudentsOfClass(gradeYear, className) {
     if (error) return [];
     return data || [];
   } catch { return []; }
+}
+
+// بيانات طالب واحد بتفاصيلها (الاسم + تقدّمه الكامل بما فيه سجل كل درس ودرجته)
+async function getStudentDetail(userId) {
+  try {
+    const { data: profile, error: perr } = await supabase.from('profiles')
+      .select('id,full_name,grade_year,class_name,school_name').eq('id', userId).maybeSingle();
+    if (perr || !profile) return null;
+    const { data: row, error: rerr } = await supabase.from('progress_items')
+      .select('value').eq('user_id', userId).eq('key', 'ps_progress_v1').maybeSingle();
+    let progress = null;
+    if (!rerr && row) { try { progress = JSON.parse(row.value); } catch { progress = null; } }
+    return { profile, progress };
+  } catch { return null; }
 }
 
 // تقدّم (XP وغيره) لمجموعة طلاب دفعة واحدة — بيرجع Map من user_id لكائن XP
@@ -283,7 +297,7 @@ export {
   signup, login, loginGoogle, logout, setPassword, sendPasswordReset,
   getAccessToken, saveProgress, getProgress,
   getProfile, updateProfile,
-  getMyClasses, getStudentsOfClass, getProgressFor,
+  getMyClasses, getStudentsOfClass, getProgressFor, getStudentDetail,
   submitTeacherApplication, listTeacherApplications, setTeacherApplicationStatus, getTeacherFileUrl,
   adminSetTeacher, adminSetRole, adminAddClass, adminListClasses,
   onAuthChange, isAdmin, supabase,
