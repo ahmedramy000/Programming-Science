@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>علوم البرمجة — الفصل</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#0b0c0f">
+<link rel="stylesheet" href="assets/css/index.css">
+<style>
+  .wrap{max-width:100%; margin:0 auto; padding:24px 18px 50px;}
+  @media (min-width:720px){ .wrap{max-width:760px; padding:44px 32px 70px;} }
+
+  .t-header{display:flex; align-items:center; justify-content:space-between; margin-bottom:22px;}
+  .t-header h1{font-size:19px; margin:0;}
+  .t-header a{color:var(--muted); text-decoration:none; font-size:13px;}
+
+  .s-row{
+    display:flex; align-items:center; justify-content:space-between; background:var(--panel);
+    border:1px solid var(--border); border-radius:14px; padding:14px 16px; margin-bottom:10px;
+    text-decoration:none; color:inherit;
+  }
+  .s-row .name{font-size:14px; font-weight:bold;}
+  .s-row .meta{font-size:11.5px; color:var(--muted); margin-top:3px;}
+  .s-row .stats{display:flex; gap:14px; font-size:12px;}
+  .s-row .stats b{color:var(--accent); font-weight:normal;}
+  .t-empty{color:var(--muted); font-size:13px; text-align:center; padding:50px 16px;}
+  .t-msg{color:var(--muted); font-size:14px; text-align:center; padding:60px 16px;}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="t-header">
+    <h1 id="pageTitle">📚 فصل</h1>
+    <a href="teacher.html">→ لوحة المدرّس</a>
+  </div>
+  <div id="content"><div class="t-msg">⏳ جاري التحميل...</div></div>
+</div>
+
+<script type="module">
+import { onAuthChange, getProfile, isAdmin, getStudentsOfClass, getProgressFor } from './assets/js/supabase-client.js';
+
+const content = document.getElementById('content');
+const params = new URLSearchParams(location.search);
+const grade = params.get('grade') || '';
+const className = params.get('class') || '';
+
+document.getElementById('pageTitle').textContent = `📚 فصل ${className}`;
+
+function escapeHtml(s) {
+  return (s || '').replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+
+onAuthChange(async (user) => {
+  if (!user) { content.innerHTML = '<div class="t-msg">لازم تسجّل دخول الأول. <a href="teacher-login.html">سجّل دخول</a></div>'; return; }
+  const profile = await getProfile();
+  if (!isAdmin(user) && profile?.role !== 'teacher') {
+    content.innerHTML = '<div class="t-msg">الصفحة دي للمدرسين بس.</div>'; return;
+  }
+  if (!grade || !className) { content.innerHTML = '<div class="t-msg">الفصل مش محدد</div>'; return; }
+
+  const students = await getStudentsOfClass(grade, className);
+  if (!students.length) { content.innerHTML = '<div class="t-empty">لسه مفيش طلاب في الفصل ده</div>'; return; }
+
+  const progress = await getProgressFor(students.map((s) => s.id));
+  content.innerHTML = students.map((s) => {
+    const p = progress[s.id] || {};
+    return `<a href="teacher-student.html?id=${s.id}" class="s-row">
+      <div>
+        <div class="name">${escapeHtml(s.full_name || 'بدون اسم')}</div>
+        <div class="meta">آخر نشاط: ${p.lastActiveDay || '—'}</div>
+      </div>
+      <div class="stats">
+        <span>⚡ <b>${p.xp ?? 0}</b> XP</span>
+        <span>📘 <b>${p.lessonsCompleted ?? 0}</b> درس</span>
+        <span>🔥 <b>${p.dayStreak ?? 0}</b> يوم</span>
+      </div>
+    </a>`;
+  }).join('');
+});
+</script>
+
+<script src="assets/js/icons-inject.js"></script>
+</body>
+</html>

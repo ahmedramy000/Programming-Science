@@ -186,14 +186,15 @@ async function render(user) {
   for (const cls of classes) {
     const students = await getStudentsOfClass(cls.grade_year, cls.class_name);
     const progress = await getProgressFor(students.map((s) => s.id));
+    const classUrl = `teacher-class.html?grade=${encodeURIComponent(cls.grade_year)}&class=${encodeURIComponent(cls.class_name)}`;
     html += `<div class="t-class">
-      <h2>الفصل ${escapeHtml(cls.class_name)} <span class="count">(${students.length} طالب)</span></h2>`;
+      <h2><a href="${classUrl}" style="color:inherit; text-decoration:none;">الفصل ${escapeHtml(cls.class_name)} ←</a> <span class="count">(${students.length} طالب)</span></h2>`;
     if (!students.length) {
       html += '<div class="t-empty">لسه مفيش طلاب مسجلين في الفصل ده</div>';
     } else {
       students.forEach((s) => {
         const xp = progress[s.id]?.xp ?? 0;
-        html += `<div class="t-student"><span class="name">${escapeHtml(s.full_name || 'بدون اسم')}</span><span class="xp">⚡ ${xp} XP</span></div>`;
+        html += `<a href="teacher-student.html?id=${s.id}" class="t-student" style="color:inherit; text-decoration:none;"><span class="name">${escapeHtml(s.full_name || 'بدون اسم')}</span><span class="xp">⚡ ${xp} XP</span></a>`;
       });
     }
     html += '</div>';

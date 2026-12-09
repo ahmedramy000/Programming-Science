@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>علوم البرمجة — ملف الطالب</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#0b0c0f">
+<link rel="stylesheet" href="assets/css/index.css">
+<style>
+  .wrap{max-width:100%; margin:0 auto; padding:24px 18px 50px;}
+  @media (min-width:720px){ .wrap{max-width:640px; padding:44px 32px 70px;} }
+
+  .t-header{display:flex; align-items:center; justify-content:space-between; margin-bottom:22px;}
+  .t-header a{color:var(--muted); text-decoration:none; font-size:13px;}
+
+  .profile-top{background:var(--panel); border:1px solid var(--border); border-radius:16px; padding:20px; margin-bottom:16px;}
+  .profile-top .name{font-size:17px; font-weight:bold; margin-bottom:4px;}
+  .profile-top .meta{font-size:12.5px; color:var(--muted);}
+
+  .stat-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:16px 0;}
+  .stat-box{background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:14px 10px; text-align:center;}
+  .stat-box .n{font-size:18px; font-weight:bold; color:var(--accent);}
+  .stat-box .l{font-size:11px; color:var(--muted); margin-top:4px;}
+
+  .section{background:var(--panel); border:1px solid var(--border); border-radius:16px; padding:18px; margin-bottom:16px;}
+  .section h3{font-size:14.5px; margin:0 0 12px;}
+  .medal-row{display:flex; flex-wrap:wrap; gap:8px;}
+  .medal{background:#0b1322; border:1px solid var(--border); border-radius:20px; padding:6px 12px; font-size:12px;}
+
+  .lesson-row{display:flex; align-items:center; justify-content:space-between; padding:9px 2px; border-top:1px solid var(--border); font-size:12.5px;}
+  .lesson-row:first-of-type{border-top:none;}
+  .lesson-row .score{color:var(--accent); white-space:nowrap;}
+  .lesson-row .date{color:var(--muted); font-size:11px;}
+
+  .t-msg{color:var(--muted); font-size:14px; text-align:center; padding:60px 16px;}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="t-header">
+    <div></div>
+    <a href="teacher.html">→ لوحة المدرّس</a>
+  </div>
+  <div id="content"><div class="t-msg">⏳ جاري التحميل...</div></div>
+</div>
+
+<script type="module">
+import { onAuthChange, getProfile, isAdmin, getStudentDetail } from './assets/js/supabase-client.js';
+
+const content = document.getElementById('content');
+const params = new URLSearchParams(location.search);
+const studentId = params.get('id') || '';
+
+function escapeHtml(s) {
+  return (s || '').replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+
+onAuthChange(async (user) => {
+  if (!user) { content.innerHTML = '<div class="t-msg">لازم تسجّل دخول الأول. <a href="teacher-login.html">سجّل دخول</a></div>'; return; }
+  const profile = await getProfile();
+  if (!isAdmin(user) && profile?.role !== 'teacher') {
+    content.innerHTML = '<div class="t-msg">الصفحة دي للمدرسين بس.</div>'; return;
+  }
+  if (!studentId) { content.innerHTML = '<div class="t-msg">الطالب مش محدد</div>'; return; }
+
+  const detail = await getStudentDetail(studentId);
+  if (!detail) { content.innerHTML = '<div class="t-msg">مقدرش أجيب بيانات الطالب ده (ممكن يكون مش في فصولك)</div>'; return; }
+
+  const { profile: sp, progress: p } = detail;
+  const lessonEntries = Object.entries(p?.lessonLog || {}).sort((a, b) => (b[1].at || 0) - (a[1].at || 0));
+  const medals = p?.medals || [];
+
+  content.innerHTML = `
+    <div class="profile-top">
+      <div class="name">${escapeHtml(sp.full_name || 'بدون اسم')}</div>
+      <div class="meta">${escapeHtml(sp.grade_year || '')}${sp.class_name ? ' — فصل ' + escapeHtml(sp.class_name) : ''}${sp.school_name ? ' — ' + escapeHtml(sp.school_name) : ''}</div>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-box"><div class="n">${p?.xp ?? 0}</div><div class="l">XP</div></div>
+      <div class="stat-box"><div class="n">${p?.lessonsCompleted ?? 0}</div><div class="l">دروس مكتملة</div></div>
+      <div class="stat-box"><div class="n">${p?.dayStreak ?? 0}</div><div class="l">أيام متتالية</div></div>
+    </div>
+
+    <div class="section">
+      <h3>🏅 الميداليات (${medals.length})</h3>
+      ${medals.length ? `<div class="medal-row">${medals.map((m) => `<span class="medal">${escapeHtml(m)}</span>`).join('')}</div>` : '<div class="t-msg" style="padding:10px;">لسه مفيش ميداليات</div>'}
+    </div>
+
+    <div class="section">
+      <h3>📘 آخر الدروس (${lessonEntries.length})</h3>
+      ${lessonEntries.length ? lessonEntries.slice(0, 20).map(([key, v]) => `
+        <div class="lesson-row">
+          <span>${escapeHtml(key)}</span>
+          <span class="score">${v.score}/${v.total} <span class="date">${v.at ? new Date(v.at).toLocaleDateString('ar-EG') : ''}</span></span>
+        </div>`).join('') : '<div class="t-msg" style="padding:10px;">لسه مفيش دروس متسجلة</div>'}
+    </div>
+  `;
+});
+</script>
+
+<script src="assets/js/icons-inject.js"></script>
+</body>
+</html>
