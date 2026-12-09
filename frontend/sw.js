@@ -1,4 +1,4 @@
-const CACHE_NAME = 'elom-elbarmaga-v45';
+const CACHE_NAME = 'elom-elbarmaga-v48';
 // ملفات v86 الكبيرة (المحرك والـBIOS) اختيارية - لو المستخدم لسه مضافهاش في
 // assets/v86/، مش هنوقف تسطيب السيرفر وركر كله عشانها (كاشينج منفصل تحت)
 const OPTIONAL_ASSETS = [
@@ -21,6 +21,8 @@ const ASSETS = [
   '/teacher-login.html',
   '/teacher-apply.html',
   '/admin-teachers.html',
+  '/admin.html',
+  '/reset-password.html',
   '/assets/icons.svg',
   '/assets/js/icons-inject.js',
   '/assets/js/progress.js',
