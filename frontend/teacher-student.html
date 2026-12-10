@@ -35,6 +35,21 @@
   .lesson-row .date{color:var(--muted); font-size:11px;}
 
   .t-msg{color:var(--muted); font-size:14px; text-align:center; padding:60px 16px;}
+
+  .section input, .section textarea{
+    width:100%; box-sizing:border-box; padding:9px 11px; border-radius:10px; border:1px solid var(--border);
+    background:#0b1322; color:var(--text); font-size:13px; margin-bottom:8px; font-family:inherit;
+  }
+  .section .row2{display:grid; grid-template-columns:2fr 1fr; gap:8px;}
+  .section button.add-btn{
+    width:100%; padding:10px; border:none; border-radius:10px; cursor:pointer; font-weight:bold; font-size:13px;
+    background:linear-gradient(90deg,var(--accent2),var(--accent)); color:#0a0f1a; margin-top:2px;
+  }
+  .e-msg{font-size:12px; margin-top:8px; min-height:16px;}
+  .e-row{display:flex; align-items:center; justify-content:space-between; padding:9px 2px; border-top:1px solid var(--border); font-size:12.5px;}
+  .e-row:first-of-type{border-top:none;}
+  .e-row .score{color:var(--accent); white-space:nowrap;}
+  .e-row .del{background:none; border:none; color:#f87171; font-size:11.5px; cursor:pointer; padding:4px 8px;}
 </style>
 </head>
 <body>
@@ -48,7 +63,7 @@
 </div>
 
 <script type="module">
-import { onAuthChange, getProfile, isAdmin, getStudentDetail } from './assets/js/supabase-client.js';
+import { onAuthChange, getProfile, isAdmin, getStudentDetail, addEvaluation, getStudentEvaluations, deleteEvaluation } from './assets/js/supabase-client.js';
 
 const content = document.getElementById('content');
 const params = new URLSearchParams(location.search);
@@ -98,7 +113,66 @@ onAuthChange(async (user) => {
           <span class="score">${v.score}/${v.total} <span class="date">${v.at ? new Date(v.at).toLocaleDateString('ar-EG') : ''}</span></span>
         </div>`).join('') : '<div class="t-msg" style="padding:10px;">لسه مفيش دروس متسجلة</div>'}
     </div>
+
+    <div class="section">
+      <h3>✍️ إضافة تقييم جديد</h3>
+      <input type="text" id="evTitle" placeholder="عنوان التقييم (مثال: امتحان الوحدة 3)">
+      <div class="row2">
+        <input type="number" id="evScore" placeholder="الدرجة">
+        <input type="number" id="evMax" placeholder="من كام" value="100">
+      </div>
+      <textarea id="evNote" placeholder="ملاحظة (اختياري)" style="min-height:50px; resize:vertical;"></textarea>
+      <button class="add-btn" id="evAddBtn">إضافة التقييم</button>
+      <div class="e-msg" id="evMsg"></div>
+    </div>
+
+    <div class="section">
+      <h3>📊 التقييمات السابقة</h3>
+      <div id="evalsList">⏳ جاري التحميل...</div>
+    </div>
   `;
+
+  async function loadEvaluations() {
+    const list = document.getElementById('evalsList');
+    const evals = await getStudentEvaluations(studentId);
+    if (!evals.length) { list.innerHTML = '<div class="t-msg" style="padding:10px;">لسه مفيش تقييمات</div>'; return; }
+    list.innerHTML = evals.map((e) => `<div class="e-row" data-id="${e.id}">
+      <div>
+        <div>${escapeHtml(e.title)}</div>
+        ${e.note ? `<div class="meta" style="font-size:11px;color:var(--muted);">${escapeHtml(e.note)}</div>` : ''}
+      </div>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <span class="score">${e.score}/${e.max_score}</span>
+        <button class="del" data-id="${e.id}">مسح</button>
+      </div>
+    </div>`).join('');
+    list.querySelectorAll('.del').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        const ok = await deleteEvaluation(btn.dataset.id);
+        if (ok) loadEvaluations(); else btn.disabled = false;
+      });
+    });
+  }
+  loadEvaluations();
+
+  document.getElementById('evAddBtn').addEventListener('click', async () => {
+    const msg = document.getElementById('evMsg');
+    const title = document.getElementById('evTitle').value.trim();
+    const score = parseFloat(document.getElementById('evScore').value);
+    const max = parseFloat(document.getElementById('evMax').value) || 100;
+    const note = document.getElementById('evNote').value.trim();
+    if (!title || isNaN(score)) { msg.style.color = '#f87171'; msg.textContent = 'اكتب العنوان والدرجة'; return; }
+    msg.style.color = ''; msg.textContent = '⏳ جاري الإضافة...';
+    try {
+      await addEvaluation(studentId, title, score, max, note);
+      msg.style.color = '#34d399'; msg.textContent = '✅ اتضاف';
+      document.getElementById('evTitle').value = '';
+      document.getElementById('evScore').value = '';
+      document.getElementById('evNote').value = '';
+      loadEvaluations();
+    } catch (e) { msg.style.color = '#f87171'; msg.textContent = e.message || 'حصل خطأ'; }
+  });
 });
 </script>
 

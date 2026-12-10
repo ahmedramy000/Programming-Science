@@ -104,6 +104,11 @@
   </div>
 
   <div class="pcard">
+    <h3>📊 تقييمات المدرّس</h3>
+    <div id="evalsList" style="font-size:13px;">⏳ جاري التحميل...</div>
+  </div>
+
+  <div class="pcard">
     <h3>📋 بياناتي الدراسية</h3>
     <p>غيّر صفك أو مدرستك أو فصلك لو مسجل غلط.</p>
     <select id="editGrade" style="width:100%; box-sizing:border-box; padding:11px 12px; border-radius:10px; border:1px solid var(--border); background:#0b1322; color:var(--text); font-size:14px; margin-bottom:8px;">
@@ -155,7 +160,7 @@
 <script src="assets/js/progress.js"></script>
 <script type="module" src="assets/js/account-sync.js"></script>
 <script type="module">
-import { logout, getAccessToken, onAuthChange, isAdmin, setPassword, getProfile, updateProfile } from './assets/js/supabase-client.js';
+import { logout, getAccessToken, onAuthChange, isAdmin, setPassword, getProfile, updateProfile, getMyEvaluations } from './assets/js/supabase-client.js';
 import { GRADES, GRADES_WITH_SCHOOL, GRADES_WITH_CLASS, schoolNames, classesOf } from './assets/js/school-data.js';
 
 // حفظ باسورد جديد (يخلي حساب جوجل يدخل بالإيميل/الباسورد كمان)
@@ -201,6 +206,15 @@ function renderEditVisibility() {
 }
 editGrade.addEventListener('change', renderEditVisibility);
 editSchool.addEventListener('change', renderEditVisibility);
+
+getMyEvaluations().then((evals) => {
+  const list = document.getElementById('evalsList');
+  if (!evals.length) { list.innerHTML = '<span style="color:var(--muted);">لسه مفيش تقييمات من المدرّس</span>'; return; }
+  list.innerHTML = evals.map((e) => `<div style="display:flex; align-items:center; justify-content:space-between; padding:8px 0; border-top:1px solid var(--border);">
+    <span>${e.title.replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}</span>
+    <span style="color:var(--accent);">${e.score}/${e.max_score}</span>
+  </div>`).join('');
+});
 
 getProfile().then((p) => {
   if (!p) return;
