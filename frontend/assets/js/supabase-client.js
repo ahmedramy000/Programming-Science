@@ -203,6 +203,55 @@ async function getProgress() {
 }
 
 // ============================================================
+// التقييمات (درجات يدوية من المدرّس)
+// ============================================================
+
+// (للمدرّس) إضافة تقييم لطالب
+async function addEvaluation(studentId, title, score, maxScore, note) {
+  const { data: { session } } = await supabase.auth.getSession();
+  const uid = session?.user?.id;
+  if (!uid) throw new Error('لازم تسجّل دخول');
+  const { error } = await supabase.from('evaluations').insert({
+    teacher_id: uid, student_id: studentId, title, score, max_score: maxScore || 100, note: note || null,
+  });
+  if (error) throw error;
+  return true;
+}
+
+// (للمدرّس) كل تقييمات طالب معيّن
+async function getStudentEvaluations(studentId) {
+  try {
+    const { data, error } = await supabase.from('evaluations')
+      .select('id,title,score,max_score,note,created_at').eq('student_id', studentId)
+      .order('created_at', { ascending: false });
+    if (error) return [];
+    return data || [];
+  } catch { return []; }
+}
+
+// (للمدرّس) مسح تقييم
+async function deleteEvaluation(evalId) {
+  try {
+    const { error } = await supabase.from('evaluations').delete().eq('id', evalId);
+    return !error;
+  } catch { return false; }
+}
+
+// (للطالب) تقييماته هو
+async function getMyEvaluations() {
+  const { data: { session } } = await supabase.auth.getSession();
+  const uid = session?.user?.id;
+  if (!uid) return [];
+  try {
+    const { data, error } = await supabase.from('evaluations')
+      .select('title,score,max_score,note,created_at').eq('student_id', uid)
+      .order('created_at', { ascending: false });
+    if (error) return [];
+    return data || [];
+  } catch { return []; }
+}
+
+// ============================================================
 // الواجبات
 // ============================================================
 
@@ -383,6 +432,7 @@ export {
   getMyClasses, getStudentsOfClass, getProgressFor, getStudentDetail,
   createAssignment, getClassAssignments, getAssignmentSubmissions, deleteAssignment,
   getMyAssignments, submitAssignment,
+  addEvaluation, getStudentEvaluations, deleteEvaluation, getMyEvaluations,
   submitTeacherApplication, listTeacherApplications, setTeacherApplicationStatus, getTeacherFileUrl,
   adminSetTeacher, adminSetRole, adminAddClass, adminListClasses,
   onAuthChange, isAdmin, supabase,
