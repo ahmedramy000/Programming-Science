@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>علوم البرمجة — الواجبات</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#0b0c0f">
+<link rel="stylesheet" href="assets/css/index.css">
+<style>
+  .wrap{max-width:100%; margin:0 auto; padding:24px 18px 50px;}
+  @media (min-width:720px){ .wrap{max-width:640px; padding:44px 32px 70px;} }
+
+  .t-header{display:flex; align-items:center; justify-content:space-between; margin-bottom:22px;}
+  .t-header h1{font-size:20px; margin:0;}
+  .t-header a{color:var(--muted); text-decoration:none; font-size:13px;}
+
+  .a-card{background:var(--panel); border:1px solid var(--border); border-radius:16px; padding:16px; margin-bottom:12px;}
+  .a-card.done{opacity:.6;}
+  .a-card h3{font-size:14.5px; margin:0 0 6px;}
+  .a-card .desc{font-size:12.5px; color:var(--muted); line-height:1.7; margin-bottom:8px;}
+  .a-card .due{font-size:11.5px; color:var(--accent2); margin-bottom:10px;}
+  .a-card button{
+    width:100%; padding:10px; border:none; border-radius:10px; cursor:pointer; font-weight:bold; font-size:13px;
+    background:linear-gradient(90deg,var(--accent2),var(--accent)); color:#0a0f1a;
+  }
+  .a-card .doneLabel{text-align:center; font-size:12.5px; color:#34d399; font-weight:bold;}
+  .t-empty{color:var(--muted); font-size:13px; text-align:center; padding:50px 16px;}
+  .t-msg{color:var(--muted); font-size:14px; text-align:center; padding:60px 16px;}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="t-header">
+    <h1>📝 واجباتي</h1>
+    <a href="interactive.html">→ الرئيسية</a>
+  </div>
+  <div id="content"><div class="t-msg">⏳ جاري التحميل...</div></div>
+</div>
+
+<script type="module">
+import { onAuthChange, getMyAssignments, submitAssignment } from './assets/js/supabase-client.js';
+
+const content = document.getElementById('content');
+
+function escapeHtml(s) {
+  return (s || '').replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+
+async function load() {
+  const items = await getMyAssignments();
+  if (!items.length) { content.innerHTML = '<div class="t-empty">مفيش واجبات دلوقتي</div>'; return; }
+  content.innerHTML = items.map((a) => `<div class="a-card ${a.done ? 'done' : ''}" data-id="${a.id}">
+    <h3>${escapeHtml(a.title)}</h3>
+    ${a.description ? `<div class="desc">${escapeHtml(a.description)}</div>` : ''}
+    ${a.due_date ? `<div class="due">آخر موعد: ${a.due_date}</div>` : ''}
+    ${a.done
+      ? '<div class="doneLabel">✅ تم التسليم</div>'
+      : '<button class="submitBtn">تم — سلّمت الواجب</button>'}
+  </div>`).join('');
+
+  content.querySelectorAll('.submitBtn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      btn.disabled = true; btn.textContent = '⏳ جاري...';
+      const card = btn.closest('.a-card');
+      const ok = await submitAssignment(card.dataset.id);
+      if (ok) load(); else { btn.disabled = false; btn.textContent = 'تم — سلّمت الواجب'; }
+    });
+  });
+}
+
+onAuthChange((user) => {
+  if (!user) { content.innerHTML = '<div class="t-msg">لازم تسجّل دخول الأول. <a href="index.html">سجّل دخول</a></div>'; return; }
+  load();
+});
+</script>
+
+<script src="assets/js/icons-inject.js"></script>
+</body>
+</html>
