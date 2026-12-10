@@ -203,6 +203,89 @@ async function getProgress() {
 }
 
 // ============================================================
+// الواجبات
+// ============================================================
+
+// (للمدرّس) عمل واجب جديد لفصل من فصوله
+async function createAssignment(gradeYear, className, title, description, dueDate) {
+  const { data: { session } } = await supabase.auth.getSession();
+  const uid = session?.user?.id;
+  if (!uid) throw new Error('لازم تسجّل دخول');
+  const { error } = await supabase.from('assignments').insert({
+    teacher_id: uid, grade_year: gradeYear, class_name: className,
+    title, description: description || null, due_date: dueDate || null,
+  });
+  if (error) throw error;
+  return true;
+}
+
+// (للمدرّس) واجبات فصل معيّن + عدد اللي سلّموا كل واجب
+async function getClassAssignments(gradeYear, className) {
+  try {
+    const { data, error } = await supabase.from('assignments')
+      .select('id,title,description,due_date,created_at')
+      .eq('grade_year', gradeYear).eq('class_name', className)
+      .order('created_at', { ascending: false });
+    if (error) return [];
+    const assignments = data || [];
+    for (const a of assignments) {
+      const { count } = await supabase.from('assignment_submissions')
+        .select('id', { count: 'exact', head: true }).eq('assignment_id', a.id);
+      a.submittedCount = count || 0;
+    }
+    return assignments;
+  } catch { return []; }
+}
+
+// (للمدرّس) مين سلّم واجب معيّن
+async function getAssignmentSubmissions(assignmentId) {
+  try {
+    const { data, error } = await supabase.from('assignment_submissions')
+      .select('student_id,submitted_at').eq('assignment_id', assignmentId);
+    if (error) return [];
+    return data || [];
+  } catch { return []; }
+}
+
+// (للمدرّس) مسح واجب
+async function deleteAssignment(assignmentId) {
+  try {
+    const { error } = await supabase.from('assignments').delete().eq('id', assignmentId);
+    return !error;
+  } catch { return false; }
+}
+
+// (للطالب) واجبات فصله هو بس (RLS بتفلترها تلقائي)، مع هل هو سلّمها ولا لأ
+async function getMyAssignments() {
+  const { data: { session } } = await supabase.auth.getSession();
+  const uid = session?.user?.id;
+  if (!uid) return [];
+  try {
+    const { data, error } = await supabase.from('assignments')
+      .select('id,title,description,due_date,created_at').order('due_date', { ascending: true });
+    if (error) return [];
+    const assignments = data || [];
+    const { data: subs } = await supabase.from('assignment_submissions')
+      .select('assignment_id').eq('student_id', uid);
+    const doneIds = new Set((subs || []).map((s) => s.assignment_id));
+    assignments.forEach((a) => { a.done = doneIds.has(a.id); });
+    return assignments;
+  } catch { return []; }
+}
+
+// (للطالب) تسجيل إنه سلّم الواجب
+async function submitAssignment(assignmentId) {
+  const { data: { session } } = await supabase.auth.getSession();
+  const uid = session?.user?.id;
+  if (!uid) return false;
+  try {
+    const { error } = await supabase.from('assignment_submissions')
+      .upsert({ assignment_id: assignmentId, student_id: uid }, { onConflict: 'assignment_id,student_id' });
+    return !error;
+  } catch { return false; }
+}
+
+// ============================================================
 // نسيان الباسورد
 // ============================================================
 async function sendPasswordReset(email) {
@@ -298,6 +381,8 @@ export {
   getAccessToken, saveProgress, getProgress,
   getProfile, updateProfile,
   getMyClasses, getStudentsOfClass, getProgressFor, getStudentDetail,
+  createAssignment, getClassAssignments, getAssignmentSubmissions, deleteAssignment,
+  getMyAssignments, submitAssignment,
   submitTeacherApplication, listTeacherApplications, setTeacherApplicationStatus, getTeacherFileUrl,
   adminSetTeacher, adminSetRole, adminAddClass, adminListClasses,
   onAuthChange, isAdmin, supabase,
