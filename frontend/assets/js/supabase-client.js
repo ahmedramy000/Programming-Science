@@ -203,6 +203,51 @@ async function getProgress() {
 }
 
 // ============================================================
+// الإعلانات
+// ============================================================
+
+// (للمدرّس) نشر إعلان لفصل من فصوله
+async function createAnnouncement(gradeYear, className, title, body) {
+  const { data: { session } } = await supabase.auth.getSession();
+  const uid = session?.user?.id;
+  if (!uid) throw new Error('لازم تسجّل دخول');
+  const { error } = await supabase.from('announcements').insert({
+    teacher_id: uid, grade_year: gradeYear, class_name: className, title, body: body || null,
+  });
+  if (error) throw error;
+  return true;
+}
+
+// (للمدرّس) إعلانات فصل معيّن
+async function getClassAnnouncements(gradeYear, className) {
+  try {
+    const { data, error } = await supabase.from('announcements')
+      .select('id,title,body,created_at').eq('grade_year', gradeYear).eq('class_name', className)
+      .order('created_at', { ascending: false });
+    if (error) return [];
+    return data || [];
+  } catch { return []; }
+}
+
+// (للمدرّس) مسح إعلان
+async function deleteAnnouncement(id) {
+  try {
+    const { error } = await supabase.from('announcements').delete().eq('id', id);
+    return !error;
+  } catch { return false; }
+}
+
+// (للطالب) إعلانات فصله هو بس (RLS بتفلترها)
+async function getMyAnnouncements() {
+  try {
+    const { data, error } = await supabase.from('announcements')
+      .select('title,body,created_at').order('created_at', { ascending: false }).limit(5);
+    if (error) return [];
+    return data || [];
+  } catch { return []; }
+}
+
+// ============================================================
 // التقييمات (درجات يدوية من المدرّس)
 // ============================================================
 
@@ -433,6 +478,7 @@ export {
   createAssignment, getClassAssignments, getAssignmentSubmissions, deleteAssignment,
   getMyAssignments, submitAssignment,
   addEvaluation, getStudentEvaluations, deleteEvaluation, getMyEvaluations,
+  createAnnouncement, getClassAnnouncements, deleteAnnouncement, getMyAnnouncements,
   submitTeacherApplication, listTeacherApplications, setTeacherApplicationStatus, getTeacherFileUrl,
   adminSetTeacher, adminSetRole, adminAddClass, adminListClasses,
   onAuthChange, isAdmin, supabase,
