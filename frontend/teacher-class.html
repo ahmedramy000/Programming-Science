@@ -69,10 +69,23 @@
     <h3>📋 الواجبات الحالية</h3>
     <div id="assignmentsList">⏳ جاري التحميل...</div>
   </div>
+
+  <div class="section">
+    <h3>📢 إعلان جديد</h3>
+    <input type="text" id="anTitle" placeholder="عنوان الإعلان">
+    <textarea id="anBody" placeholder="تفاصيل الإعلان (اختياري)"></textarea>
+    <button id="anAddBtn">نشر الإعلان</button>
+    <div class="a-msg" id="anMsg"></div>
+  </div>
+
+  <div class="section">
+    <h3>🗂️ الإعلانات السابقة</h3>
+    <div id="announcementsList">⏳ جاري التحميل...</div>
+  </div>
 </div>
 
 <script type="module">
-import { onAuthChange, getProfile, isAdmin, getStudentsOfClass, getProgressFor, createAssignment, getClassAssignments, deleteAssignment } from './assets/js/supabase-client.js';
+import { onAuthChange, getProfile, isAdmin, getStudentsOfClass, getProgressFor, createAssignment, getClassAssignments, deleteAssignment, createAnnouncement, getClassAnnouncements, deleteAnnouncement } from './assets/js/supabase-client.js';
 
 const content = document.getElementById('content');
 const params = new URLSearchParams(location.search);
@@ -122,6 +135,41 @@ document.getElementById('aAddBtn').addEventListener('click', async () => {
   } catch (e) { msg.style.color = '#f87171'; msg.textContent = e.message || 'حصل خطأ'; }
 });
 
+async function loadAnnouncements() {
+  const list = document.getElementById('announcementsList');
+  const items = await getClassAnnouncements(grade, className);
+  if (!items.length) { list.innerHTML = '<div class="t-msg" style="padding:10px;">لسه مفيش إعلانات</div>'; return; }
+  list.innerHTML = items.map((a) => `<div class="a-row" data-id="${a.id}">
+    <div>
+      <div>${escapeHtml(a.title)}</div>
+      ${a.body ? `<div class="meta">${escapeHtml(a.body)}</div>` : ''}
+    </div>
+    <button class="del" data-id="${a.id}">مسح</button>
+  </div>`).join('');
+  list.querySelectorAll('.del').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      const ok = await deleteAnnouncement(btn.dataset.id);
+      if (ok) loadAnnouncements(); else btn.disabled = false;
+    });
+  });
+}
+
+document.getElementById('anAddBtn').addEventListener('click', async () => {
+  const msg = document.getElementById('anMsg');
+  const title = document.getElementById('anTitle').value.trim();
+  const body = document.getElementById('anBody').value.trim();
+  if (!title) { msg.style.color = '#f87171'; msg.textContent = 'اكتب عنوان الإعلان'; return; }
+  msg.style.color = ''; msg.textContent = '⏳ جاري النشر...';
+  try {
+    await createAnnouncement(grade, className, title, body);
+    msg.style.color = '#34d399'; msg.textContent = '✅ اتنشر';
+    document.getElementById('anTitle').value = '';
+    document.getElementById('anBody').value = '';
+    loadAnnouncements();
+  } catch (e) { msg.style.color = '#f87171'; msg.textContent = e.message || 'حصل خطأ'; }
+});
+
 onAuthChange(async (user) => {
   if (!user) { content.innerHTML = '<div class="t-msg">لازم تسجّل دخول الأول. <a href="teacher-login.html">سجّل دخول</a></div>'; return; }
   const profile = await getProfile();
@@ -131,6 +179,7 @@ onAuthChange(async (user) => {
   if (!grade || !className) { content.innerHTML = '<div class="t-msg">الفصل مش محدد</div>'; return; }
 
   loadAssignments();
+  loadAnnouncements();
 
   const students = await getStudentsOfClass(grade, className);
   if (!students.length) { content.innerHTML = '<div class="t-empty">لسه مفيش طلاب في الفصل ده</div>'; return; }

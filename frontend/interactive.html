@@ -47,6 +47,11 @@
   .hub-setup .s{font-size:10.5px; color:var(--muted); line-height:1.5;}
   .hub-setup .arrow{margin-inline-start:auto; color:var(--muted); font-size:15px;}
 
+  .announce{background:linear-gradient(90deg,#2a1f3d,#1a2438); border:1px solid var(--accent2); border-radius:14px; padding:14px 16px; margin-bottom:14px;}
+  .announce .t{font-size:13.5px; font-weight:bold; margin-bottom:3px;}
+  .announce .b{font-size:12.5px; color:var(--muted); line-height:1.7;}
+  .announce + .announce{margin-top:-6px;}
+
   .sidebar{display:none;}
 
   /* مودال استكمال البيانات (الصف/المدرسة/الفصل) لأي حساب لسه مادّهاش */
@@ -129,6 +134,8 @@
       <span class="streak-badge" id="streakBadge"><span class="flame">🔥</span><span>...</span></span>
     </div>
   </div>
+
+  <div id="announceWrap"></div>
 
   <div class="hub-setups">
     <a class="hub-setup" href="start/index.html" id="hubStartLink" style="display:none; border-style:solid; border-color:var(--accent2);">
@@ -229,7 +236,7 @@
 <script src="assets/js/index.js"></script>
 <script type="module" src="assets/js/account-sync.js"></script>
 <script type="module">
-import { onAuthChange, getProfile, updateProfile } from './assets/js/supabase-client.js';
+import { onAuthChange, getProfile, updateProfile, getMyAnnouncements } from './assets/js/supabase-client.js';
 import { GRADES_WITH_SCHOOL, GRADES_WITH_CLASS, schoolNames, classesOf } from './assets/js/school-data.js';
 
 const overlay      = document.getElementById('onbOverlay');
@@ -278,6 +285,13 @@ onAuthChange(async (user) => {
   if (!user) return;
   const profile = await getProfile();
   if (profile && !profile.grade_year) overlay.classList.add('show');
+
+  const announcements = await getMyAnnouncements();
+  const wrap = document.getElementById('announceWrap');
+  wrap.innerHTML = announcements.map((a) => `<div class="announce">
+    <div class="t">📢 ${a.title.replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}</div>
+    ${a.body ? `<div class="b">${a.body.replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}</div>` : ''}
+  </div>`).join('');
 });
 </script>
 <script>
