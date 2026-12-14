@@ -203,6 +203,67 @@ async function getProgress() {
 }
 
 // ============================================================
+// الدروس/الملخصات الإضافية (من المدرّس أو من المنصة)
+// ============================================================
+
+// إضافة درس/ملخص جديد — purpose: 'lesson'|'summary'|'review', lessonType: 'card'|'quiz'
+// content: { cards:[{emoji,title,body}] } أو { questions:[{q,options:[],correct:0}] }
+async function createCustomLesson(gradeYear, className, title, purpose, lessonType, content) {
+  const { data: { session } } = await supabase.auth.getSession();
+  const uid = session?.user?.id;
+  if (!uid) throw new Error('لازم تسجّل دخول');
+  const { error } = await supabase.from('custom_lessons').insert({
+    created_by: uid, grade_year: gradeYear, class_name: className || null,
+    title, purpose, lesson_type: lessonType, content,
+  });
+  if (error) throw error;
+  return true;
+}
+
+// (للمدرّس/الأدمن) كل المحتوى اللي هو عمله
+async function getMyCustomLessons() {
+  const { data: { session } } = await supabase.auth.getSession();
+  const uid = session?.user?.id;
+  if (!uid) return [];
+  try {
+    const { data, error } = await supabase.from('custom_lessons')
+      .select('id,title,grade_year,class_name,purpose,lesson_type,created_at')
+      .eq('created_by', uid).order('created_at', { ascending: false });
+    if (error) return [];
+    return data || [];
+  } catch { return []; }
+}
+
+// مسح محتوى
+async function deleteCustomLesson(id) {
+  try {
+    const { error } = await supabase.from('custom_lessons').delete().eq('id', id);
+    return !error;
+  } catch { return false; }
+}
+
+// (للطالب) كل المحتوى المتاح لصفه/فصله
+async function getMyAvailableLessons() {
+  try {
+    const { data, error } = await supabase.from('custom_lessons')
+      .select('id,title,purpose,lesson_type,created_at')
+      .order('created_at', { ascending: false });
+    if (error) return [];
+    return data || [];
+  } catch { return []; }
+}
+
+// محتوى درس واحد بالتفصيل (للعرض)
+async function getCustomLesson(id) {
+  try {
+    const { data, error } = await supabase.from('custom_lessons')
+      .select('title,purpose,lesson_type,content').eq('id', id).maybeSingle();
+    if (error) return null;
+    return data;
+  } catch { return null; }
+}
+
+// ============================================================
 // الإعلانات
 // ============================================================
 
@@ -479,6 +540,7 @@ export {
   getMyAssignments, submitAssignment,
   addEvaluation, getStudentEvaluations, deleteEvaluation, getMyEvaluations,
   createAnnouncement, getClassAnnouncements, deleteAnnouncement, getMyAnnouncements,
+  createCustomLesson, getMyCustomLessons, deleteCustomLesson, getMyAvailableLessons, getCustomLesson,
   submitTeacherApplication, listTeacherApplications, setTeacherApplicationStatus, getTeacherFileUrl,
   adminSetTeacher, adminSetRole, adminAddClass, adminListClasses,
   onAuthChange, isAdmin, supabase,
