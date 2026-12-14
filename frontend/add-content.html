@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>علوم البرمجة — إضافة محتوى</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#0b0c0f">
+<link rel="stylesheet" href="assets/css/index.css">
+<style>
+  .wrap{max-width:100%; margin:0 auto; padding:24px 18px 50px;}
+  @media (min-width:720px){ .wrap{max-width:680px; padding:44px 32px 70px;} }
+
+  .t-header{display:flex; align-items:center; justify-content:space-between; margin-bottom:22px;}
+  .t-header h1{font-size:19px; margin:0;}
+  .t-header a{color:var(--muted); text-decoration:none; font-size:13px;}
+
+  .section{background:var(--panel); border:1px solid var(--border); border-radius:16px; padding:18px; margin-bottom:16px;}
+  .section h3{font-size:14.5px; margin:0 0 12px;}
+  .field{margin-bottom:10px;}
+  .field label{display:block; font-size:12px; color:var(--muted); margin-bottom:5px;}
+  .field input, .field select, .field textarea{
+    width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; border:1px solid var(--border);
+    background:#0b1322; color:var(--text); font-size:13.5px; font-family:inherit;
+  }
+  .field textarea{min-height:60px; resize:vertical;}
+  .row3{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+
+  .item-card{background:#0b1322; border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:10px; position:relative;}
+  .item-card .rm{position:absolute; top:8px; left:8px; background:none; border:none; color:#f87171; font-size:12px; cursor:pointer; width:auto; padding:4px 8px;}
+  .opt-row{display:flex; align-items:center; gap:6px; margin-bottom:6px;}
+  .opt-row input[type="radio"]{width:auto; flex:none;}
+  .opt-row input[type="text"]{flex:1;}
+
+  .ghost-btn{
+    width:100%; padding:9px; border:1px dashed var(--border); border-radius:10px; background:transparent;
+    color:var(--muted); font-size:12.5px; cursor:pointer; font-family:inherit; margin-bottom:10px;
+  }
+  .submit-btn{
+    width:100%; padding:12px; border:none; border-radius:12px; cursor:pointer;
+    background:linear-gradient(90deg,var(--accent2),var(--accent)); color:#0a0f1a; font-weight:bold; font-size:14px;
+  }
+  .f-msg{font-size:12.5px; margin-top:10px; min-height:16px;}
+
+  .list-row{display:flex; align-items:center; justify-content:space-between; padding:10px 2px; border-top:1px solid var(--border); font-size:13px;}
+  .list-row:first-of-type{border-top:none;}
+  .list-row .meta{font-size:11px; color:var(--muted); margin-top:3px;}
+  .list-row .del{background:none; border:none; color:#f87171; font-size:12px; cursor:pointer; padding:4px 8px;}
+  .t-msg{color:var(--muted); font-size:14px; text-align:center; padding:60px 16px;}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="t-header">
+    <h1>✍️ إضافة محتوى</h1>
+    <a href="interactive.html">→ الرئيسية</a>
+  </div>
+  <div id="guard"></div>
+
+  <div id="formArea" style="display:none;">
+    <div class="section">
+      <h3>الأساسيات</h3>
+      <div class="row3">
+        <div class="field">
+          <label>الصف</label>
+          <select id="fGrade">
+            <option value="الثالث الإعدادي">الثالث الإعدادي</option>
+            <option value="الأول الثانوي" selected>الأول الثانوي</option>
+            <option value="الثاني بكالوريا">الثاني بكالوريا</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>الفصل (اختياري)</label>
+          <input type="text" id="fClass" placeholder="فاضي = كل فصول الصف">
+        </div>
+      </div>
+      <div class="row3">
+        <div class="field">
+          <label>نوع المحتوى</label>
+          <select id="fPurpose">
+            <option value="lesson">درس إضافي</option>
+            <option value="summary" selected>ملخص (نقاط رئيسية)</option>
+            <option value="review">مراجعة قبل امتحان/وحدة</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>الشكل</label>
+          <select id="fType">
+            <option value="card" selected>بطاقات</option>
+            <option value="quiz">كويز اختيار من متعدد</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>عنوان المحتوى</label>
+        <input type="text" id="fTitle" placeholder="مثال: ملخص المتغيرات والدوال — JS">
+      </div>
+    </div>
+
+    <div class="section" id="cardsSection">
+      <h3>البطاقات</h3>
+      <div id="cardsList"></div>
+      <button class="ghost-btn" id="addCardBtn">+ ضيف بطاقة</button>
+    </div>
+
+    <div class="section" id="quizSection" style="display:none;">
+      <h3>الأسئلة</h3>
+      <div id="questionsList"></div>
+      <button class="ghost-btn" id="addQuestionBtn">+ ضيف سؤال</button>
+    </div>
+
+    <button class="submit-btn" id="submitBtn">نشر المحتوى</button>
+    <div class="f-msg" id="fMsg"></div>
+
+    <div class="section" style="margin-top:24px;">
+      <h3>📚 المحتوى اللي عملته</h3>
+      <div id="myList">⏳ جاري التحميل...</div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { onAuthChange, getProfile, isAdmin, createCustomLesson, getMyCustomLessons, deleteCustomLesson } from './assets/js/supabase-client.js';
+
+const guard = document.getElementById('guard');
+const formArea = document.getElementById('formArea');
+const cardsList = document.getElementById('cardsList');
+const questionsList = document.getElementById('questionsList');
+
+function escapeHtml(s) {
+  return (s || '').replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+
+// ---- بناء البطاقات ----
+function addCardRow(data = {}) {
+  const row = document.createElement('div');
+  row.className = 'item-card';
+  row.innerHTML = `
+    <button class="rm">حذف</button>
+    <div class="field"><label>إيموجي</label><input type="text" class="c-emoji" value="${escapeHtml(data.emoji || '📌')}" maxlength="4"></div>
+    <div class="field"><label>عنوان البطاقة</label><input type="text" class="c-title" value="${escapeHtml(data.title || '')}"></div>
+    <div class="field"><label>النص</label><textarea class="c-body">${escapeHtml(data.body || '')}</textarea></div>
+  `;
+  row.querySelector('.rm').addEventListener('click', () => row.remove());
+  cardsList.appendChild(row);
+}
+document.getElementById('addCardBtn').addEventListener('click', () => addCardRow());
+
+// ---- بناء أسئلة الكويز ----
+let qCount = 0;
+function addQuestionRow() {
+  const idx = qCount++;
+  const row = document.createElement('div');
+  row.className = 'item-card';
+  row.innerHTML = `
+    <button class="rm">حذف</button>
+    <div class="field"><label>السؤال</label><input type="text" class="q-text"></div>
+    <div class="opt-row"><input type="radio" name="correct-${idx}" value="0" checked><input type="text" class="q-opt" placeholder="الاختيار 1"></div>
+    <div class="opt-row"><input type="radio" name="correct-${idx}" value="1"><input type="text" class="q-opt" placeholder="الاختيار 2"></div>
+    <div class="opt-row"><input type="radio" name="correct-${idx}" value="2"><input type="text" class="q-opt" placeholder="الاختيار 3"></div>
+    <div class="opt-row"><input type="radio" name="correct-${idx}" value="3"><input type="text" class="q-opt" placeholder="الاختيار 4"></div>
+  `;
+  row.querySelector('.rm').addEventListener('click', () => row.remove());
+  questionsList.appendChild(row);
+}
+document.getElementById('addQuestionBtn').addEventListener('click', addQuestionRow);
+
+// بطاقة وسؤال افتراضيين وقت الفتح
+addCardRow(); addQuestionRow();
+
+// إظهار/إخفاء القسم المناسب حسب الشكل
+document.getElementById('fType').addEventListener('change', (e) => {
+  const isCard = e.target.value === 'card';
+  document.getElementById('cardsSection').style.display = isCard ? 'block' : 'none';
+  document.getElementById('quizSection').style.display = isCard ? 'none' : 'block';
+});
+
+async function loadMyList() {
+  const list = document.getElementById('myList');
+  const items = await getMyCustomLessons();
+  if (!items.length) { list.innerHTML = '<div class="t-msg" style="padding:10px;">لسه معملتش حاجة</div>'; return; }
+  const purposeLabel = { lesson: 'درس', summary: 'ملخص', review: 'مراجعة' };
+  list.innerHTML = items.map((it) => `<div class="list-row" data-id="${it.id}">
+    <div>
+      <div>${escapeHtml(it.title)}</div>
+      <div class="meta">${purposeLabel[it.purpose] || it.purpose} — ${escapeHtml(it.grade_year)}${it.class_name ? ' — فصل ' + escapeHtml(it.class_name) : ' — كل الفصول'}</div>
+    </div>
+    <button class="del" data-id="${it.id}">مسح</button>
+  </div>`).join('');
+  list.querySelectorAll('.del').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      const ok = await deleteCustomLesson(btn.dataset.id);
+      if (ok) loadMyList(); else btn.disabled = false;
+    });
+  });
+}
+
+document.getElementById('submitBtn').addEventListener('click', async () => {
+  const msg = document.getElementById('fMsg');
+  const grade = document.getElementById('fGrade').value;
+  const className = document.getElementById('fClass').value.trim();
+  const purpose = document.getElementById('fPurpose').value;
+  const type = document.getElementById('fType').value;
+  const title = document.getElementById('fTitle').value.trim();
+  if (!title) { msg.style.color = '#f87171'; msg.textContent = 'اكتب عنوان'; return; }
+
+  let content;
+  if (type === 'card') {
+    const cards = [...cardsList.querySelectorAll('.item-card')].map((row) => ({
+      emoji: row.querySelector('.c-emoji').value.trim() || '📌',
+      title: row.querySelector('.c-title').value.trim(),
+      body: row.querySelector('.c-body').value.trim(),
+    })).filter((c) => c.title || c.body);
+    if (!cards.length) { msg.style.color = '#f87171'; msg.textContent = 'ضيف بطاقة واحدة على الأقل'; return; }
+    content = { cards };
+  } else {
+    const questions = [...questionsList.querySelectorAll('.item-card')].map((row) => {
+      const qText = row.querySelector('.q-text').value.trim();
+      const opts = [...row.querySelectorAll('.q-opt')].map((o) => o.value.trim());
+      const correct = parseInt(row.querySelector('input[type=radio]:checked')?.value ?? '0', 10);
+      return { q: qText, options: opts, correct };
+    }).filter((q) => q.q && q.options.every((o) => o));
+    if (!questions.length) { msg.style.color = '#f87171'; msg.textContent = 'ضيف سؤال واحد كامل على الأقل'; return; }
+    content = { questions };
+  }
+
+  msg.style.color = ''; msg.textContent = '⏳ جاري النشر...';
+  try {
+    await createCustomLesson(grade, className || null, title, purpose, type, content);
+    msg.style.color = '#34d399'; msg.textContent = '✅ اتنشر';
+    document.getElementById('fTitle').value = '';
+    loadMyList();
+  } catch (e) { msg.style.color = '#f87171'; msg.textContent = e.message || 'حصل خطأ'; }
+});
+
+onAuthChange(async (user) => {
+  if (!user) { guard.innerHTML = '<div class="t-msg">لازم تسجّل دخول الأول.</div>'; return; }
+  const profile = await getProfile();
+  const allowed = isAdmin(user) || profile?.role === 'teacher';
+  if (!allowed) { guard.innerHTML = '<div class="t-msg">الصفحة دي للمدرسين والأدمن بس.</div>'; return; }
+  guard.innerHTML = '';
+  formArea.style.display = 'block';
+  loadMyList();
+});
+</script>
+
+<script src="assets/js/icons-inject.js"></script>
+</body>
+</html>

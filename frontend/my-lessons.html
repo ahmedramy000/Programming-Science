@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>علوم البرمجة — دروس وملخصات</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#0b0c0f">
+<link rel="stylesheet" href="assets/css/index.css">
+<style>
+  .wrap{max-width:100%; margin:0 auto; padding:24px 18px 50px;}
+  @media (min-width:720px){ .wrap{max-width:640px; padding:44px 32px 70px;} }
+
+  .t-header{display:flex; align-items:center; justify-content:space-between; margin-bottom:22px;}
+  .t-header h1{font-size:20px; margin:0;}
+  .t-header a{color:var(--muted); text-decoration:none; font-size:13px;}
+
+  .l-card{
+    display:block; background:var(--panel); border:1px solid var(--border); border-radius:16px;
+    padding:16px; margin-bottom:12px; text-decoration:none; color:inherit;
+  }
+  .l-card .tag{display:inline-block; font-size:10.5px; padding:3px 9px; border-radius:20px; margin-bottom:8px;}
+  .tag.lesson{background:#1e293b; color:#38bdf8;}
+  .tag.summary{background:#1e2e24; color:#34d399;}
+  .tag.review{background:#2e1e30; color:#c084fc;}
+  .l-card h3{font-size:14.5px; margin:0;}
+  .t-empty{color:var(--muted); font-size:13px; text-align:center; padding:50px 16px;}
+  .t-msg{color:var(--muted); font-size:14px; text-align:center; padding:60px 16px;}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="t-header">
+    <h1>📚 دروس وملخصات</h1>
+    <a href="interactive.html">→ الرئيسية</a>
+  </div>
+  <div id="content"><div class="t-msg">⏳ جاري التحميل...</div></div>
+</div>
+
+<script type="module">
+import { onAuthChange, getMyAvailableLessons } from './assets/js/supabase-client.js';
+
+const content = document.getElementById('content');
+const purposeLabel = { lesson: 'درس إضافي', summary: 'ملخص', review: 'مراجعة' };
+
+function escapeHtml(s) {
+  return (s || '').replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+
+onAuthChange(async (user) => {
+  if (!user) { content.innerHTML = '<div class="t-msg">لازم تسجّل دخول الأول. <a href="index.html">سجّل دخول</a></div>'; return; }
+  const items = await getMyAvailableLessons();
+  if (!items.length) { content.innerHTML = '<div class="t-empty">مفيش دروس أو ملخصات لسه</div>'; return; }
+  content.innerHTML = items.map((it) => `<a class="l-card" href="custom-lesson.html?id=${it.id}">
+    <span class="tag ${it.purpose}">${purposeLabel[it.purpose] || it.purpose}</span>
+    <h3>${escapeHtml(it.title)}</h3>
+  </a>`).join('');
+});
+</script>
+
+<script src="assets/js/icons-inject.js"></script>
+</body>
+</html>

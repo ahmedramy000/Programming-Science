@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>علوم البرمجة — درس</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#0b0c0f">
+<link rel="stylesheet" href="assets/css/index.css">
+<style>
+  .wrap{max-width:100%; margin:0 auto; padding:24px 18px 60px;}
+  @media (min-width:720px){ .wrap{max-width:600px; padding:44px 32px 70px;} }
+
+  .t-header{display:flex; align-items:center; justify-content:space-between; margin-bottom:22px;}
+  .t-header a{color:var(--muted); text-decoration:none; font-size:13px;}
+  h1{font-size:19px; margin:0 0 20px;}
+
+  .card{background:var(--panel); border:1px solid var(--border); border-radius:16px; padding:22px; margin-bottom:14px;}
+  .card .emoji{font-size:30px; margin-bottom:10px;}
+  .card h3{font-size:15.5px; margin:0 0 8px;}
+  .card p{font-size:13.5px; color:var(--muted); line-height:1.8; margin:0; white-space:pre-wrap;}
+
+  .q-card{background:var(--panel); border:1px solid var(--border); border-radius:16px; padding:18px; margin-bottom:14px;}
+  .q-card h3{font-size:14.5px; margin:0 0 12px;}
+  .opt{
+    display:block; width:100%; text-align:right; padding:11px 14px; border-radius:10px; margin-bottom:8px;
+    border:1px solid var(--border); background:#0b1322; color:var(--text); font-size:13.5px; cursor:pointer; font-family:inherit;
+  }
+  .opt.correct{border-color:#34d399; background:#0f2a20; color:#34d399;}
+  .opt.wrong{border-color:#f87171; background:#2a1416; color:#f87171;}
+  .t-msg{color:var(--muted); font-size:14px; text-align:center; padding:60px 16px;}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="t-header">
+    <div></div>
+    <a href="my-lessons.html">→ دروس وملخصات</a>
+  </div>
+  <div id="content"><div class="t-msg">⏳ جاري التحميل...</div></div>
+</div>
+
+<script type="module">
+import { onAuthChange, getCustomLesson } from './assets/js/supabase-client.js';
+
+const content = document.getElementById('content');
+const params = new URLSearchParams(location.search);
+const id = params.get('id') || '';
+
+function escapeHtml(s) {
+  return (s || '').replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+
+onAuthChange(async (user) => {
+  if (!user) { content.innerHTML = '<div class="t-msg">لازم تسجّل دخول الأول. <a href="index.html">سجّل دخول</a></div>'; return; }
+  if (!id) { content.innerHTML = '<div class="t-msg">الدرس مش محدد</div>'; return; }
+
+  const lesson = await getCustomLesson(id);
+  if (!lesson) { content.innerHTML = '<div class="t-msg">مقدرش أجيب الدرس ده</div>'; return; }
+
+  let html = `<h1>${escapeHtml(lesson.title)}</h1>`;
+
+  if (lesson.lesson_type === 'card') {
+    html += (lesson.content.cards || []).map((c) => `<div class="card">
+      <div class="emoji">${escapeHtml(c.emoji || '📌')}</div>
+      <h3>${escapeHtml(c.title || '')}</h3>
+      <p>${escapeHtml(c.body || '')}</p>
+    </div>`).join('');
+  } else if (lesson.lesson_type === 'quiz') {
+    html += (lesson.content.questions || []).map((q, qi) => `<div class="q-card" data-correct="${q.correct}">
+      <h3>${qi + 1}. ${escapeHtml(q.q)}</h3>
+      ${q.options.map((o, oi) => `<button class="opt" data-idx="${oi}">${escapeHtml(o)}</button>`).join('')}
+    </div>`).join('');
+  }
+
+  content.innerHTML = html;
+
+  content.querySelectorAll('.q-card').forEach((card) => {
+    const correct = parseInt(card.dataset.correct, 10);
+    card.querySelectorAll('.opt').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (card.querySelector('.opt.correct') || card.querySelector('.opt.wrong')) return;
+        const idx = parseInt(btn.dataset.idx, 10);
+        card.querySelectorAll('.opt').forEach((b2) => b2.disabled = true);
+        if (idx === correct) { btn.classList.add('correct'); }
+        else {
+          btn.classList.add('wrong');
+          card.querySelectorAll('.opt')[correct].classList.add('correct');
+        }
+      });
+    });
+  });
+});
+</script>
+
+<script src="assets/js/icons-inject.js"></script>
+</body>
+</html>
