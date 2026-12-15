@@ -118,6 +118,7 @@
     <a href="my-lessons.html"><svg class="icon-svg ic"><use href="#ic-book"/></svg><span>دروس وملخصات</span></a>
     <a href="assignments.html"><svg class="icon-svg ic"><use href="#ic-feather"/></svg><span>واجباتي</span></a>
     <a href="profile.html"><svg class="icon-svg ic"><use href="#ic-grad"/></svg><span>صفحتي</span></a>
+    <a href="admin.html" id="sidebarAdminLink" style="display:none;"><svg class="icon-svg ic"><use href="#ic-gear"/></svg><span>لوحة الأدمن</span></a>
   </nav>
 </aside>
 
@@ -201,9 +202,12 @@
 </div>
 
 <div class="quicknav">
-  <a href="setup/index.html"><svg class="icon-svg" style="width:19px;height:19px"><use href="#ic-gear"/></svg><span>جهّز جهازك</span></a>
+  <a href="setup/index.html"><svg class="icon-svg" style="width:19px;height:19px"><use href="#ic-gear"/></svg><span>جهازك</span></a>
+  <a href="my-lessons.html"><svg class="icon-svg" style="width:19px;height:19px"><use href="#ic-book"/></svg><span>ملخصات</span></a>
+  <a href="assignments.html"><svg class="icon-svg" style="width:19px;height:19px"><use href="#ic-feather"/></svg><span>واجباتي</span></a>
   <a href="library/python/index.html"><span class="ic" style="font-size:17px;">🐍</span><span>بايثون</span></a>
   <a href="profile.html"><svg class="icon-svg" style="width:19px;height:19px"><use href="#ic-grad"/></svg><span>صفحتي</span></a>
+  <a href="admin.html" id="quicknavAdminLink" style="display:none;"><svg class="icon-svg" style="width:19px;height:19px"><use href="#ic-gear"/></svg><span>الأدمن</span></a>
 </div>
 
 <div class="onb-overlay" id="onbOverlay">
@@ -237,7 +241,7 @@
 <script src="assets/js/index.js"></script>
 <script type="module" src="assets/js/account-sync.js"></script>
 <script type="module">
-import { onAuthChange, getProfile, updateProfile, getMyAnnouncements } from './assets/js/supabase-client.js';
+import { onAuthChange, getProfile, updateProfile, getMyAnnouncements, isAdmin } from './assets/js/supabase-client.js';
 import { GRADES_WITH_SCHOOL, GRADES_WITH_CLASS, schoolNames, classesOf } from './assets/js/school-data.js';
 
 const overlay      = document.getElementById('onbOverlay');
@@ -284,6 +288,12 @@ saveBtn.addEventListener('click', async () => {
 // بيتشاف بس لو المستخدم داخل بالفعل وملفه مفيهوش صف متسجل (حساب قديم أو اتعمل بجوجل من غير الفورم الجديد)
 onAuthChange(async (user) => {
   if (!user) return;
+
+  if (isAdmin(user)) {
+    document.getElementById('sidebarAdminLink').style.display = 'flex';
+    document.getElementById('quicknavAdminLink').style.display = 'flex';
+  }
+
   const profile = await getProfile();
   if (profile && !profile.grade_year) overlay.classList.add('show');
 

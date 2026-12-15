@@ -55,7 +55,7 @@
 <div class="wrap">
   <div class="t-header">
     <h1>✍️ إضافة محتوى</h1>
-    <a href="interactive.html">→ الرئيسية</a>
+    <a href="teacher.html" id="backLink">→ الرجوع</a>
   </div>
   <div id="guard"></div>
 
@@ -241,6 +241,7 @@ onAuthChange(async (user) => {
   const profile = await getProfile();
   const allowed = isAdmin(user) || profile?.role === 'teacher';
   if (!allowed) { guard.innerHTML = '<div class="t-msg">الصفحة دي للمدرسين والأدمن بس.</div>'; return; }
+  document.getElementById('backLink').href = isAdmin(user) ? 'admin.html' : 'teacher.html';
   guard.innerHTML = '';
   formArea.style.display = 'block';
   loadMyList();
